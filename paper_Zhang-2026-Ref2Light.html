@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ref2Light: From One Image to Interactive Glasses-Free 3D Characters：学习型精读</title>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']], processEscapes: true },
+  svg: { fontCache: 'global' },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', '.no-math'] }
+};
+</script>
+<script defer src="vendor/tex-svg-full.js"></script>
+<style>
+:root {
+  --bg: #f4f6fb; --surface: #ffffff; --surface-soft: #f8faff;
+  --ink: #1c2433; --ink-soft: #3f4a5c; --muted: #697486;
+  --line: #e4e8f1; --accent: #2f5fd6; --accent-soft: #eef3ff;
+  --teal: #0e8d7f; --teal-soft: #eaf8f5;
+  --amber: #b45309; --amber-soft: #fff8e7;
+  --violet: #6d28d9; --violet-soft: #f4effe;
+  --rose: #b42318; --rose-soft: #fef0ef;
+  --code-bg: #f3f5fa;
+  --shadow: 0 1px 2px rgba(16,24,40,.04), 0 10px 28px rgba(16,24,40,.055);
+  --font-size: 15.8px;
+}
+html[data-theme="paper"] {
+  --bg: #f3efe6; --surface: #fdfbf6; --surface-soft: #f7f3e8;
+  --ink: #27231e; --ink-soft: #4c453c; --muted: #786e60;
+  --line: #e6dfd1; --accent: #2c5cc5; --accent-soft: #edf2fc;
+  --code-bg: #f3eee3;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: var(--font-size); line-height: 1.85; -webkit-font-smoothing: antialiased;
+  transition: background-color .18s ease, color .18s ease;
+}
+::selection { background: #dbe6ff; color: #1e3a8a; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.progress {
+  position: fixed; z-index: 60; left: 0; top: 0; height: 3px; width: 0;
+  background: linear-gradient(90deg, var(--accent), var(--teal)); transition: width .08s linear;
+}
+.layout {
+  display: grid; grid-template-columns: 256px minmax(0, 1fr) 220px;
+  min-height: 100vh; transition: grid-template-columns .2s ease;
+}
+body.focus-mode .layout { grid-template-columns: 0 minmax(0, 1fr) 0; }
+body.focus-mode .sidebar, body.focus-mode .toc-col {
+  width: 0; padding: 0; border: 0; overflow: hidden; opacity: 0; pointer-events: none;
+}
+body.index-page .layout { grid-template-columns: 256px minmax(0, 1fr); }
+body.index-page .toc-col { display: none; }
+body.index-page.focus-mode .layout { grid-template-columns: 0 minmax(0, 1fr); }
+
+/* ---------- 左侧导航 ---------- */
+.sidebar {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 20px 12px 34px;
+  background: var(--surface); border-right: 1px solid var(--line);
+}
+.brand {
+  display: flex; gap: 10px; align-items: center; padding: 2px 8px 14px;
+  border-bottom: 1px solid var(--line); margin-bottom: 12px;
+}
+.brand-icon {
+  display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 auto; border-radius: 9px;
+  background: linear-gradient(135deg, var(--accent), #5e82ec); color: #fff; font-size: 16px;
+  box-shadow: 0 4px 12px rgba(47,95,214,.22);
+}
+.brand a { color: var(--ink); font-weight: 760; font-size: 14.5px; letter-spacing: .01em; }
+.brand p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+.filter {
+  width: calc(100% - 12px); margin: 0 6px 10px; padding: 7px 10px; border: 1px solid var(--line);
+  border-radius: 8px; font-size: 12.5px; outline: none; background: var(--surface-soft); color: var(--ink);
+}
+.filter:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.nav-section { margin-bottom: 6px; }
+.nav-group {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 10.5px; letter-spacing: .08em; color: var(--muted); font-weight: 750;
+  padding: 12px 8px 4px; text-transform: uppercase;
+}
+.nav-group-toggle {
+  cursor: pointer; user-select: none; border-radius: 6px; padding: 9px 8px 6px; margin-top: 6px;
+}
+.nav-group-toggle:hover { background: var(--surface-soft); color: var(--ink); }
+.nav-group-toggle::after { content: "▾"; font-size: 11px; transition: transform .15s; }
+.nav-section.collapsed .nav-group-toggle::after { transform: rotate(-90deg); }
+.nav-section.collapsed .nav-items { display: none; }
+.nav-item {
+  display: flex; gap: 8px; align-items: flex-start; padding: 7px 8px; border-radius: 8px;
+  color: var(--ink-soft); font-size: 12.5px; line-height: 1.42; border-left: 2px solid transparent;
+}
+.nav-item:hover { background: var(--surface-soft); text-decoration: none; }
+.nav-item.active { background: var(--accent-soft); border-left-color: var(--accent); color: var(--accent); font-weight: 680; }
+.badge {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 26px; height: 20px; padding: 0 5px; border-radius: 6px; background: var(--code-bg);
+  color: var(--muted); font-size: 10.5px; font-weight: 750; font-variant-numeric: tabular-nums;
+}
+.badge-research { background: var(--teal-soft); color: var(--teal); }
+.badge-survey { background: var(--accent-soft); color: var(--accent); }
+.badge-engineering { background: var(--amber-soft); color: var(--amber); }
+.badge-review { background: var(--rose-soft); color: var(--rose); }
+.nav-item.active .badge { background: var(--accent); color: #fff; }
+.kicker-code.research { background: var(--teal); }
+.kicker-code.survey { background: var(--accent); }
+.kicker-code.engineering { background: var(--amber); }
+.kicker-code.review { background: var(--rose); }
+.type-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 10px; }
+.type-tab {
+  padding: 5px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--ink-soft); font-size: 12.5px; font-weight: 640; cursor: pointer;
+}
+.type-tab:hover { border-color: var(--accent); color: var(--accent); }
+.type-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.batch-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; }
+.batch-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 2px; }
+.batch-tab {
+  padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.batch-tab:hover { border-color: var(--accent); color: var(--accent); }
+.batch-tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+/* ---------- 正文区 ---------- */
+main { min-width: 0; padding: 20px clamp(18px, 3.6vw, 56px) 96px; }
+.page-head {
+  max-width: 880px; margin: 0 auto 14px; display: flex; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px; align-items: center; font-size: 12px; color: var(--muted);
+}
+.page-head a { color: var(--muted); }
+.page-head a:hover { color: var(--accent); }
+.head-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tool-btn {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
+  border: 1px solid var(--line); border-radius: 7px; background: var(--surface);
+  color: var(--ink-soft); font-size: 11.5px; font-weight: 600; cursor: pointer;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.tool-btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.tool-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+article {
+  max-width: 880px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 16px; padding: clamp(26px, 4vw, 50px) clamp(24px, 4.6vw, 56px) 64px;
+  box-shadow: var(--shadow);
+}
+body.focus-mode article { max-width: 820px; }
+
+.kicker {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px;
+  font-size: 11.5px; color: var(--muted);
+}
+.kicker-code {
+  background: var(--accent); color: #fff; padding: 2px 9px; border-radius: 6px;
+  font-weight: 740; letter-spacing: .03em; font-size: 11px;
+}
+.kicker-code.learning { background: var(--teal); }
+.kicker-code.legacy { background: #64748b; }
+.kicker-dot { width: 3px; height: 3px; border-radius: 50%; background: #b9c1d0; }
+
+article h1 {
+  font-size: clamp(23px, 2.5vw, 30px); line-height: 1.38; margin: 0 0 22px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--line); letter-spacing: -.012em; font-weight: 760;
+}
+article h2 {
+  font-size: 20px; line-height: 1.48; margin: 42px 0 15px; padding: 2px 0 2px 13px;
+  border-left: 3px solid var(--accent); scroll-margin-top: 20px; font-weight: 740;
+}
+article h3 {
+  font-size: 16.8px; margin: 28px 0 10px; padding-left: 12px; position: relative;
+  scroll-margin-top: 20px; font-weight: 710;
+}
+article h3::before {
+  content: ""; position: absolute; left: 0; top: .72em; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--teal);
+}
+article h4 { font-size: 15px; margin: 20px 0 8px; color: var(--ink-soft); font-weight: 700; }
+article h2[id], article h3[id] { position: relative; }
+.anchor { margin-left: 8px; font-size: .72em; color: #aab3c4; font-weight: 500; opacity: 0; transition: opacity .15s; }
+h2:hover .anchor, h3:hover .anchor { opacity: 1; }
+article p { margin: 13px 0; }
+article ul, article ol { padding-left: 24px; margin: 12px 0; }
+article li { margin: 6px 0; }
+article li::marker { color: var(--accent); }
+article li > ul, article li > ol { margin: 5px 0; }
+strong { font-weight: 720; color: var(--ink); }
+hr { border: 0; border-top: 1px dashed var(--line); margin: 32px 0; }
+
+/* ---------- 语义卡片（元数据 / 暂停思考 / 原文事实 / 推断） ---------- */
+blockquote {
+  position: relative; margin: 18px 0; padding: 13px 18px 13px 20px; background: var(--surface-soft);
+  border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; color: var(--ink-soft); font-size: .94em;
+}
+blockquote[data-label]::before {
+  content: attr(data-label); display: inline-block; margin-right: 8px;
+  padding: 1px 8px; border-radius: 5px; background: var(--accent); color: #fff;
+  font-size: 10.5px; font-weight: 720; vertical-align: 1px;
+}
+blockquote.meta { background: var(--accent-soft); border-left-color: var(--accent); font-size: .88em; line-height: 1.72; }
+blockquote.pause {
+  background: linear-gradient(135deg, #fff9ec 0%, #f5f2ff 100%);
+  border-left: 4px solid var(--violet); border-top: 1px solid #e7e1fa; border-right: 1px solid #e7e1fa; border-bottom: 1px solid #e7e1fa;
+  border-radius: 10px; padding: 15px 20px; color: var(--ink);
+}
+html[data-theme="paper"] blockquote.pause { background: linear-gradient(135deg, #fbf4e2 0%, #f4efe8 100%); }
+blockquote.pause[data-label]::before { background: var(--violet); }
+blockquote.fact { background: var(--teal-soft); border-left-color: var(--teal); }
+blockquote.fact[data-label]::before { background: var(--teal); }
+blockquote.inference { background: var(--amber-soft); border-left-color: var(--amber); }
+blockquote.inference[data-label]::before { background: var(--amber); }
+blockquote p { margin: 5px 0; }
+
+/* ---------- 折叠交互（自测答案 / 原文速查 / 归档） ---------- */
+details {
+  margin: 12px 0 16px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface-soft); overflow: hidden;
+}
+details > summary {
+  cursor: pointer; list-style: none; padding: 10px 15px; font-size: .9em; font-weight: 680;
+  color: var(--accent); display: flex; align-items: center; gap: 8px; user-select: none;
+}
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before {
+  content: "▸"; display: inline-block; font-size: 12px; color: var(--accent);
+  transition: transform .16s ease;
+}
+details[open] > summary::before { transform: rotate(90deg); }
+details[open] > summary { border-bottom: 1px solid var(--line); background: var(--accent-soft); }
+details > .details-body { padding: 12px 18px 14px; font-size: .93em; color: var(--ink-soft); }
+details > .details-body > :first-child { margin-top: 0; }
+details > .details-body > :last-child { margin-bottom: 0; }
+
+/* ---------- 原图与灯箱 ---------- */
+figure.paper-fig {
+  margin: 22px 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: #ffffff; text-align: center;
+}
+figure.paper-fig img {
+  max-width: 100%; height: auto; border-radius: 6px; cursor: zoom-in;
+  display: block; margin: 0 auto; transition: transform .15s ease;
+}
+figure.paper-fig img:hover { opacity: .96; }
+figure.paper-fig figcaption {
+  margin-top: 10px; font-size: 12.8px; line-height: 1.62; color: var(--muted); text-align: left;
+}
+.lightbox {
+  position: fixed; inset: 0; z-index: 100; display: none; place-items: center; padding: 28px;
+  background: rgba(15, 21, 34, .84); backdrop-filter: blur(4px); cursor: zoom-out;
+}
+.lightbox.open { display: grid; }
+.lightbox img {
+  max-width: min(96vw, 1280px); max-height: 86vh; background: #fff; padding: 10px;
+  border-radius: 10px; box-shadow: 0 24px 60px rgba(0,0,0,.45);
+}
+.lightbox-cap {
+  margin-top: 10px; color: rgba(255,255,255,.88); font-size: 13px; text-align: center; max-width: 900px;
+}
+
+/* ---------- 代码 / 表格 / 标签 ---------- */
+code {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: .86em;
+  background: var(--code-bg); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; color: #ad2156;
+}
+.code-wrap { margin: 16px 0; }
+pre {
+  background: #1c2434; color: #e7ecf7; padding: 15px 18px; border-radius: 10px; overflow-x: auto;
+  font-size: 12.8px; line-height: 1.65;
+}
+pre code { background: transparent; border: 0; color: inherit; padding: 0; font-size: inherit; }
+.table-wrap {
+  width: 100%; overflow-x: auto; margin: 18px 0; border: 1px solid var(--line);
+  border-radius: 11px; background: var(--surface);
+}
+table { border-collapse: collapse; width: 100%; font-size: 13.2px; line-height: 1.65; }
+th, td { border-bottom: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; }
+thead th { background: var(--surface-soft); font-weight: 720; white-space: nowrap; color: var(--ink); }
+tbody tr:nth-child(even) { background: rgba(128,140,165,.035); }
+tbody tr:hover { background: var(--accent-soft); }
+tbody tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+.tag { display: inline-block; padding: 1px 7px; border-radius: 5px; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+.tag-missing { background: var(--amber-soft); color: var(--amber); }
+.tag-tier { background: var(--accent-soft); color: var(--accent); }
+.tag-fact { background: var(--teal-soft); color: var(--teal); }
+.tag-rel { background: var(--teal-soft); color: var(--teal); }
+.tag-assoc { background: var(--violet-soft); color: var(--violet); }
+.tag-clue { background: var(--amber-soft); color: var(--amber); }
+.pdf-link { white-space: nowrap; }
+.pdf-link::before {
+  content: "PDF"; display: inline-block; margin-right: 5px; padding: 0 5px; border-radius: 4px;
+  background: var(--rose-soft); color: var(--rose); font-size: 10px; font-weight: 750; vertical-align: 1px;
+}
+.report-link { white-space: nowrap; }
+.report-link::before {
+  content: "笔记"; display: inline-block; margin-right: 5px; padding: 0 5px; border-radius: 4px;
+  background: var(--accent-soft); color: var(--accent); font-size: 10px; font-weight: 750; vertical-align: 1px;
+}
+.math-block { overflow-x: auto; overflow-y: hidden; margin: 14px 0; text-align: center; }
+mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.mermaid-wrap { margin: 20px 0; border: 1px solid var(--line); border-radius: 11px; overflow-x: auto; background: #fbfcff; }
+.figure-cap {
+  padding: 7px 14px; border-bottom: 1px solid var(--line); background: var(--surface-soft); color: var(--muted);
+  font-size: 11px; font-weight: 700; letter-spacing: .06em;
+}
+.mermaid { padding: 16px; text-align: center; min-height: 40px; }
+
+/* ---------- 右侧目录 ---------- */
+.toc-col {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 28px 14px 40px 16px;
+  border-left: 1px solid var(--line); background: transparent;
+}
+.toc-title { font-size: 10.5px; letter-spacing: .12em; color: var(--muted); font-weight: 750; margin: 0 0 10px 10px; }
+#toc a {
+  display: block; padding: 5px 8px 5px 11px; border-left: 2px solid var(--line); font-size: 11.8px;
+  color: var(--muted); line-height: 1.44;
+}
+#toc a.lvl-3 { padding-left: 22px; font-size: 11.2px; opacity: .88; }
+#toc a:hover { color: var(--accent); text-decoration: none; }
+#toc a.active {
+  border-left-color: var(--accent); color: var(--accent); font-weight: 680;
+  background: var(--accent-soft); border-radius: 0 6px 6px 0;
+}
+.to-top {
+  position: fixed; right: 22px; bottom: 24px; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); cursor: pointer;
+  color: var(--accent); font-size: 17px; display: none; align-items: center; justify-content: center;
+}
+.to-top.show { display: flex; }
+.menu-btn { display: none; }
+.scrim { display: none; }
+
+/* ---------- 总览工作台 ---------- */
+.hero {
+  padding: 28px 30px; border-radius: 16px; margin-bottom: 24px; color: #fff;
+  background: linear-gradient(125deg, #2753c4 0%, #3d6be0 52%, #0f9688 100%);
+  box-shadow: 0 12px 30px rgba(47,95,214,.18);
+}
+.hero h1 { margin: 0 0 8px; font-size: clamp(23px, 2.8vw, 31px); line-height: 1.32; font-weight: 760; border: 0; padding: 0; color: #fff; }
+.hero p { margin: 0; max-width: 720px; font-size: 13.5px; line-height: 1.72; color: rgba(255,255,255,.9); }
+.hero code { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.28); color: #fff; }
+.hero-stats { display: flex; flex-wrap: wrap; gap: 26px; margin-top: 20px; }
+.hero-stat b { display: block; font-size: 21px; line-height: 1.2; font-weight: 760; }
+.hero-stat span { font-size: 11.5px; color: rgba(255,255,255,.82); }
+.group-title {
+  display: flex; align-items: center; gap: 12px; margin: 28px 0 12px; font-size: 15px;
+  font-weight: 740; color: var(--ink);
+}
+.group-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.card {
+  display: flex; gap: 12px; align-items: flex-start; padding: 15px 16px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--surface); color: var(--ink);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.card:hover { border-color: var(--accent); box-shadow: 0 8px 20px rgba(47,95,214,.09); transform: translateY(-2px); text-decoration: none; }
+.card.featured { border-color: rgba(14,141,127,.45); background: linear-gradient(180deg, #f3fcf9 0%, var(--surface) 100%); }
+.card-title { font-weight: 710; font-size: 14px; line-height: 1.45; }
+.card-desc { color: var(--muted); font-size: 12.2px; margin-top: 5px; line-height: 1.56; }
+.card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.card-tag { font-size: 10.5px; padding: 1px 6px; border-radius: 4px; background: var(--code-bg); color: var(--muted); }
+.card-tag-date { background: var(--accent-soft); color: var(--accent); font-weight: 620; }
+.card-more { margin-top: 8px; color: var(--accent); font-size: 11.5px; font-weight: 660; }
+.index-page article { padding-top: 32px; max-width: 980px; }
+
+/* ---------- 响应式与打印 ---------- */
+@media (max-width: 1300px) {
+  .layout { grid-template-columns: 244px minmax(0, 1fr); }
+  .toc-col { display: none; }
+}
+@media (max-width: 880px) {
+  .layout, body.index-page .layout { display: block; }
+  .sidebar {
+    position: fixed; z-index: 41; left: 0; top: 0; width: 272px; transform: translateX(-100%);
+    transition: transform .22s ease; box-shadow: 12px 0 30px rgba(16,24,40,.14);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .scrim {
+    display: block; position: fixed; inset: 0; z-index: 40; background: rgba(20,28,45,.38);
+    opacity: 0; pointer-events: none; transition: opacity .22s;
+  }
+  .scrim.show { opacity: 1; pointer-events: auto; }
+  .menu-btn {
+    display: inline-flex; position: fixed; z-index: 42; left: 12px; top: 12px; width: 36px; height: 36px;
+    border-radius: 9px; background: var(--surface); border: 1px solid var(--line); cursor: pointer;
+    align-items: center; justify-content: center; color: var(--ink); font-size: 17px; box-shadow: var(--shadow);
+  }
+  main { padding: 58px 14px 80px; }
+  article { padding: 24px 18px 46px; border-radius: 12px; }
+  .page-head { padding-left: 42px; }
+}
+@media print {
+  body { background: #fff; font-size: 11pt; }
+  .sidebar, .toc-col, .page-head, .to-top, .menu-btn, .scrim, .progress, .anchor, .lightbox { display: none !important; }
+  .layout { display: block; } main { padding: 0; }
+  article { border: 0; box-shadow: none; padding: 0; max-width: none; border-radius: 0; }
+  a { color: inherit; } table, .mermaid-wrap, blockquote, figure.paper-fig { break-inside: avoid; }
+}
+</style>
+</head>
+<body class="">
+<div class="progress" id="progress"></div>
+<button class="menu-btn" id="menuBtn" aria-label="打开导航">☰</button>
+<div class="scrim" id="scrim"></div>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="brand-icon">▦</div>
+    <div><a href="index.html">lrpapers</a><p>文献精读笔记</p></div>
+  </div>
+  <input class="filter" id="navFilter" type="search" placeholder="筛选论文 / 报告…" autocomplete="off">
+  <nav id="reportNav"></nav>
+</aside>
+<main>
+  <div class="page-head">
+    <div><a href="index.html">文献库</a> <span>/</span> 研究求解 · Zhang-2026-Ref2Light</div>
+    <div class="head-actions">
+      <button class="tool-btn" id="focusBtn" title="切换专注阅读模式 (快捷键 F)">专注模式</button>
+      <button class="tool-btn" id="themeBtn" title="切换柔和纸张底色">纸张底色</button>
+      <button class="tool-btn" id="fontDown" title="缩小字号">A-</button>
+      <button class="tool-btn" id="fontUp" title="放大字号">A+</button>
+      <a class="tool-btn" href="javascript:window.print()">打印 / PDF</a>
+    </div>
+  </div>
+  <article>
+<div class="kicker"><span class="kicker-code research">研究求解</span><span>Zhang-2026-Ref2Light</span><span class="kicker-dot"></span><span>加入于 2026-11-30</span><span class="kicker-dot"></span><span>约 3 分钟阅读</span></div>
+<h1 id="ref2light-from-one-image-to-interactive-glasses-free-3d-characters-学习型精读" data-title="Ref2Light: From One Image to Interactive Glasses-Free 3D Characters：学习型精读">Ref2Light: From One Image to Interactive Glasses-Free 3D Characters：学习型精读<a class="anchor no-math" href="#ref2light-from-one-image-to-interactive-glasses-free-3d-characters-学习型精读" aria-label="本节链接">#</a></h1>
+<blockquote class="meta" data-label="文献信息"><p><strong>稳定 ID</strong>：<code>Zhang-2026-Ref2Light</code><br>
+<strong>文献体裁</strong>：<code>研究求解型 (research)</code><br>
+<strong>作者 / 机构 / 载体 / 年份</strong>：Hanzhong Zhang、Haoyang Wang、Siyang Song / 埃克塞特大学、阿尔伯塔大学 / arXiv:2611.29678v1, 2026<br>
+<strong>源文件</strong>：<span class="pdf-link" title="原 PDF 仅保存在本地，不随在线笔记公开">原 PDF 仅本地保存</span><br>
+<strong>阅读目的</strong>：比较“先重建 3DGS 再上屏”和“直接生成显示器原生光场信号”两类接口，关注可控动态角色。<br>
+<strong>证据说明</strong>：页码指 PDF 页码；该版本是 2026-11-22 发布的预印本，结果以作者当前实验为准。</p></blockquote>
+<hr>
+<h2 id="研究定位" data-title="研究定位">研究定位<a class="anchor no-math" href="#研究定位" aria-label="本节链接">#</a></h2>
+<p>Ref2Light 输入一张 A-pose 角色插画与连续姿态、表情控制量，直接输出经过屏幕标定的裸眼光场图像（Abstract，PDF p. 1–2）。目标是实时角色动画：转头、转身、眼神和口型在多个观察方向上保持一致。它代表另一条有价值的路线：<strong>显示原生生成</strong>。对特定对象类别，系统可以直接学习从输入到显示光栅的映射，避免每个角色都单独建模和优化 3DGS。</p>
+<figure class="paper-fig"><img decoding="async" src="assets/Zhang-2026-Ref2Light/fig2_pipeline.png" alt="Ref2Light 的模块和显示编码" loading="lazy"><figcaption>图 1（原文 Fig. 2，PDF p. 4）：缓存身份特征、按姿态生成角度锚点视图、局部控制面部，最后按标定将视图采样到原生子像素。</figcaption></figure>
+<h2 id="从一张图到屏幕信号" data-title="从一张图到屏幕信号">从一张图到屏幕信号<a class="anchor no-math" href="#从一张图到屏幕信号" aria-label="本节链接">#</a></h2>
+<div class="table-wrap"><table>
+<thead><tr><th>模块</th><th>功能</th><th>研究意义</th></tr></thead>
+<tbody>
+<tr><td>身份编码</td><td>一次性编码角色图并缓存特征</td><td>切换或反复驱动同一角色时减少重复计算</td></tr>
+<tr><td>角度锚点</td><td>条件解码器根据姿态生成 <strong>12 个</strong>有序角度视图；结合纹理反向搬运与直接颜色合成</td><td>用少量锚点表达约 <strong>40°</strong> 视区内的视差，补出原图不可见表面</td></tr>
+<tr><td>局部表情</td><td>利用纹理对应场跟踪跨视角的眼、口、眉区域，再局部编辑</td><td>姿态变化时仍在正确部位控制表情</td></tr>
+<tr><td>原生显示编码</td><td>以设备标定 \(\kappa\) 为条件，将角度锚点插值到 <strong>40 个物理视点</strong>对应的 RGB 子像素</td><td>训练目标直接包含最终的 <strong>1440×2560</strong> 原生屏幕光栅</td></tr>
+</tbody></table></div>
+<p>上述分解见 Sec. 4、Eq. 1–2（PDF p. 4）。训练时作者有 3D 角色资产渲染的真值多视图、相机/纹理对应信息与原生光栅；损失同时约束视图颜色、可复制区域的纹理搬运、露出区域的直接合成和原生图像（Eq. 9，PDF p. 6）。所以“一张图即可生成”描述的是<strong>推理输入</strong>，模型训练仍依赖成对、多视角的角色数据。</p>
+<h2 id="实验结果与适用范围" data-title="实验结果与适用范围">实验结果与适用范围<a class="anchor no-math" href="#实验结果与适用范围" aria-label="本节链接">#</a></h2>
+<p>实验基于 VRoid 与 Genshin 角色，训练和测试身份不重叠；每个测试角色用 512×512 参考图，并评估 40 视点及交织后的原生光栅（Sec. 5.1，PDF p. 6–7）。在 VRoid 头身控制任务中，作者报告 LPIPS 相比四种 2D/3D 基线降低 <strong>20.1%–55.6%</strong>；原生光栅 Nat-RMSE 降低 <strong>40.4%–54.4%</strong>（Sec. 5.2，PDF p. 7）。Fig. 4 提供左、正、右方向的角色对比。</p>
+<figure class="paper-fig"><img decoding="async" src="assets/Zhang-2026-Ref2Light/fig4_comparison.png" alt="Ref2Light 跨视角角色对比" loading="lazy"><figcaption>图 2（原文 Fig. 4，PDF p. 7）：固定同一角色姿态，对比不同方法在左、正、右视角的形状和身份保持。</figcaption></figure>
+<p>推理速度在 <strong>RTX 5090 Laptop 24 GB</strong> 上测得，头身动作约 <strong>34.02–40.09 FPS</strong>，平均峰值分配显存约 <strong>1.226 GiB</strong>（Table 2，PDF p. 7–8）。这个显存数字是推理时的测量值，不代表训练所需显存。论文评估了标定后的原生光栅和多视角图；实际屏幕上的观看舒适度、串扰和多人视区体验仍需要物理显示实验。</p>
+<h2 id="对我们的方向有什么用" data-title="对我们的方向有什么用">对我们的方向有什么用<a class="anchor no-math" href="#对我们的方向有什么用" aria-label="本节链接">#</a></h2>
+<p>Ref2Light 为“世界模型 + 3D 显示”提供两个可借鉴点。</p>
+<p>第一，<strong>把屏幕标定参数放进可微分输出链</strong>。训练或优化目标不只比较中间视图，也比较最终子像素光栅，可以把多视点错误直接反馈给生成模块。若现有世界模型可输出多视图或显式场景，这种显示端损失可用于接口优化。</p>
+<p>第二，<strong>少量角度锚点 + 原生光栅采样</strong>可能降低 40 或 96 视点的冗余渲染。它适合在固定视区、固定设备上做高帧率角色展示。对于开放世界、任意物体和大范围相机移动，专门训练的角色模型覆盖面有限；WorldExplorer 的显式 3DGS 路线更方便自由导航。这两条路线可以在同一显示器上比较图像质量、延迟、视差稳定性和内容更新成本。</p>
+<h2 id="读后自测" data-title="读后自测">读后自测<a class="anchor no-math" href="#读后自测" aria-label="本节链接">#</a></h2>
+<ol>
+<li>为什么推理只给一张图，训练时仍需要多视角角色数据？</li>
+<li>12 个角度锚点如何覆盖 40 个屏幕视点？何时会出现插值误差？</li>
+<li>“原生光栅误差小”与“观众真实看到舒适 3D”之间还隔着什么验证？</li>
+</ol>
+<details><summary>展开参考思路</summary><div class="details-body"><p>多视角真值教会模型从单图推断不同方向的外观。锚点之间通过标定坐标插值，视角跨度过大、遮挡突变和细小结构会增加误差。真实屏幕还需测光学串扰、视区位置、双目视差、色彩及观看舒适度。</p></div></details>
+  </article>
+</main>
+<aside class="toc-col"><div class="toc-title">本页目录</div><nav id="toc"></nav></aside>
+</div>
+<button class="to-top" id="toTop" title="回到顶部">↑</button>
+<div class="lightbox" id="lightbox" aria-hidden="true">
+  <div><img id="lightboxImg" alt=""><div class="lightbox-cap" id="lightboxCap"></div></div>
+</div>
+<script defer src="vendor/mermaid.min.js"></script>
+<script>
+const NAV_SECTIONS = [{"title": "研究求解 (11)", "collapsible": false, "items": [{"file": "paper_Sang-2018-WavefrontRecomposing.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sang 2018 · WavefrontRecomposing", "search": "Sang-2018-WavefrontRecomposing Sang 2018 · WavefrontRecomposing Interactive floating full-parallax digital three-dimensional light-field display based on wavefront recomposing 研究求解 Optics Express light-field-display wavefront-recomposing hfs compound-lens 2026-11-28"}, {"file": "paper_Zhang-2025-ChrominanceLuminance.html", "badge": "研究", "badgeClass": "badge-research", "label": "Zhang 2025 · ChrominanceLuminance", "search": "Zhang-2025-ChrominanceLuminance Zhang 2025 · ChrominanceLuminance High-fidelity light-field display with enhanced information utilization by modulating chrominance and luminance separately 研究求解 Light: Science & Applications light-field-display chrominance-luminance perception-optics 2026-11-28"}, {"file": "paper_Yang-2024-DirectL.html", "badge": "研究", "badgeClass": "badge-research", "label": "Yang 2024 · DirectL", "search": "Yang-2024-DirectL Yang 2024 · DirectL DirectL: Efficient Radiance Fields Rendering for 3D Light Field Displays 研究求解 ACM TOG radiance-fields light-field-rendering ray-order-rendering 2026-11-28"}, {"file": "paper_Sim-2026-CoherentRaster.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sim 2026 · CoherentRaster", "search": "Sim-2026-CoherentRaster Sim 2026 · CoherentRaster CoherentRaster: Efficient 3D Gaussian Splatting for Light Field Displays 研究求解 SIGGRAPH 3dgs light-field-rendering subpixel-rasterization 2026-11-28"}, {"file": "paper_Kim-2026-G2LF.html", "badge": "研究", "badgeClass": "badge-research", "label": "Kim 2026 · G2LF", "search": "Kim-2026-G2LF Kim 2026 · G2LF Real-time 3D Visualization of Radiance Fields on Light Field Displays 研究求解 PACMCGIT 3dgs light-field-rendering mpi-display-agnostic 4d-dynamic 2026-11-28"}, {"file": "paper_Song-2025-EYE3.html", "badge": "研究", "badgeClass": "badge-research", "label": "Song 2025 · EYE3", "search": "Song-2025-EYE3 Song 2025 · EYE3 EYE³: Turn Anything into Naked-eye 3D 研究求解 ICCV light-field-display naked-eye-3d multi-view-generation off-axis-projection 2026-11-30"}, {"file": "paper_Schneider-2025-WorldExplorer.html", "badge": "研究", "badgeClass": "badge-research", "label": "Schneider 2025 · WorldExplorer", "search": "Schneider-2025-WorldExplorer Schneider 2025 · WorldExplorer WorldExplorer: Towards Generating Fully Navigable 3D Scenes 研究求解 SIGGRAPH Asia world-generation video-diffusion 3dgs navigable-scenes 2026-11-30"}, {"file": "paper_Hong-2026-NeuralIllumination.html", "badge": "研究", "badgeClass": "badge-research", "label": "Hong 2026 · NeuralIllumination", "search": "Hong-2026-NeuralIllumination Hong 2026 · NeuralIllumination Single-view neural illumination estimation and editing for dynamic light field display 研究求解 Light: Science & Applications light-field-display illumination-estimation relighting virtual-real-consistency 2026-11-30"}, {"file": "paper_Yoon-2026-T2LF.html", "badge": "研究", "badgeClass": "badge-research", "label": "Yoon 2026 · T2LF", "search": "Yoon-2026-T2LF Yoon 2026 · T2LF T2LF: LLM-Guided Multimodal Diffusion for Text-to-Light Field Synthesis 研究求解 WACV text-to-light-field multimodal-llm diffusion multi-view-generation 2026-11-30"}, {"file": "paper_Zhang-2026-Ref2Light.html", "badge": "研究", "badgeClass": "badge-research", "label": "Zhang 2026 · Ref2Light", "search": "Zhang-2026-Ref2Light Zhang 2026 · Ref2Light Ref2Light: From One Image to Interactive Glasses-Free 3D Characters 研究求解 arXiv:2611.29678 light-field-display display-native-generation multi-view-animation glasses-free-3d 2026-11-30"}, {"file": "paper_Sun-2026-StereoWorldModel.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sun 2026 · StereoWorldModel", "search": "Sun-2026-StereoWorldModel Sun 2026 · StereoWorldModel Stereo World Model: Camera-Guided Stereo Video Generation 研究求解 CVPR world-model stereo-video camera-guided-generation binocular-disparity 2026-11-30"}]}, {"title": "综述与专著 (1)", "collapsible": false, "items": [{"file": "paper_Sang-nd-3DDisplayMonograph.html", "badge": "专著", "badgeClass": "badge-survey", "label": "Sang · 3DDisplayMonograph", "search": "Sang-nd-3DDisplayMonograph Sang · 3DDisplayMonograph 3D显示技术（北邮光场与3D显示专著书稿，607页） 综述与专著 Monograph Manuscript light-field-display monograph optics-reference 2026-11-28"}]}, {"title": "工程实践 (4)", "collapsible": false, "items": [{"file": "paper_Ji-2025-TextDrivenLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · TextDrivenLightField", "search": "Ji-2025-TextDrivenLightField Ji 2025 · TextDrivenLightField Text-driven light-field content editing for 3D light-field display based on Gaussian splatting 工程实践 Optics Express 3dgs text-editing light-field-display 2026-11-28"}, {"file": "paper_Ji-2025-SingleImageHybridDiffusion.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · SingleImageHybridDiffusion", "search": "Ji-2025-SingleImageHybridDiffusion Ji 2025 · SingleImageHybridDiffusion Light-field image generation with a single image based on hybrid diffusion priors for 3D light-field displays 工程实践 Optics Express 3dgs single-image-generation diffusion-priors 2026-11-28"}, {"file": "paper_Du-2026-AntialiasedMedicalLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Du 2026 · AntialiasedMedicalLightField", "search": "Du-2026-AntialiasedMedicalLightField Du 2026 · AntialiasedMedicalLightField High-quality medical content rendering for glasses-free 3D light-field interactive display based on anti-aliased 3DGS 工程实践 Optics Express 3dgs medical-3d anti-aliasing 2026-11-28"}, {"file": "paper_Shi-2025-EditableFOVLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Shi 2025 · EditableFOVLightField", "search": "Shi-2025-EditableFOVLightField Shi 2025 · EditableFOVLightField Single-View Encoding of 3D Light Field Based on Editable Field of View Gaussian Splatting 工程实践 Photonics 3dgs splatter-image light-field-rendering 2026-11-28"}]}];
+const CURRENT_FILE = "paper_Zhang-2026-Ref2Light.html";
+(function () {
+  const nav = document.getElementById('reportNav');
+  NAV_SECTIONS.forEach(function (sec) {
+    if (!sec.items || !sec.items.length) return;
+    const wrap = document.createElement('div');
+    const hasActive = sec.items.some(function (it) { return it.file === CURRENT_FILE; });
+    const collapsed = sec.collapsible && sec.defaultCollapsed && !hasActive;
+    wrap.className = 'nav-section' + (collapsed ? ' collapsed' : '');
+    const headerCls = sec.collapsible ? 'nav-group nav-group-toggle' : 'nav-group';
+    const itemsHtml = sec.items.map(function (it) {
+      const badgeCls = it.badgeClass ? ('badge ' + it.badgeClass) : 'badge';
+      return '<a class="nav-item' + (it.file === CURRENT_FILE ? ' active' : '') + '" href="' + it.file + '" data-search="' +
+        (it.search || (it.label + ' ' + it.badge)).toLowerCase().replace(/"/g, '&quot;') + '">' +
+        '<span class="' + badgeCls + '">' + it.badge + '</span><span>' + it.label + '</span></a>';
+    }).join('');
+    wrap.innerHTML = '<div class="' + headerCls + '">' + sec.title + '</div><div class="nav-items">' + itemsHtml + '</div>';
+    if (sec.collapsible) {
+      wrap.querySelector('.nav-group-toggle').addEventListener('click', function () {
+        wrap.classList.toggle('collapsed');
+      });
+    }
+    nav.appendChild(wrap);
+  });
+
+  document.getElementById('navFilter').addEventListener('input', function (e) {
+    const q = e.target.value.trim().toLowerCase();
+    nav.querySelectorAll('.nav-section').forEach(function (sec) {
+      let visible = false;
+      sec.querySelectorAll('.nav-item').forEach(function (a) {
+        const match = !q || (a.dataset.search || a.textContent.toLowerCase()).indexOf(q) >= 0;
+        a.style.display = match ? '' : 'none';
+        if (match) visible = true;
+      });
+      sec.style.display = visible ? '' : 'none';
+      if (q && visible) sec.classList.remove('collapsed');
+    });
+  });
+
+  // 目录生成与滚动高亮
+  const toc = document.getElementById('toc');
+  const heads = Array.prototype.slice.call(document.querySelectorAll('article h2[id], article h3[id]'));
+  heads.forEach(function (h) {
+    const a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = (h.dataset.title || h.textContent).replace(/\s+/g, ' ').trim();
+    a.className = 'lvl-' + h.tagName.charAt(1); a.dataset.id = h.id;
+    toc.appendChild(a);
+  });
+  if (heads.length) {
+    const first = toc.querySelector('a'); if (first) first.classList.add('active');
+  }
+  const progress = document.getElementById('progress');
+  const toTop = document.getElementById('toTop');
+  let ticking = false;
+  function updateScroll() {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    progress.style.width = (max > 0 ? Math.min(100, window.scrollY / max * 100) : 0) + '%';
+    toTop.classList.toggle('show', window.scrollY > 400);
+    let active = heads[0];
+    for (let i = 0; i < heads.length; i++) {
+      if (heads[i].getBoundingClientRect().top <= 130) active = heads[i];
+    }
+    if (active) toc.querySelectorAll('a').forEach(function (a) {
+      a.classList.toggle('active', a.dataset.id === active.id);
+    });
+    ticking = false;
+  }
+  window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(updateScroll); } });
+  updateScroll();
+  toTop.onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); };
+
+  // 专注阅读 / 纸张底色 / 字号调节
+  const focusBtn = document.getElementById('focusBtn');
+  const themeBtn = document.getElementById('themeBtn');
+  function applyFocus(on) {
+    document.body.classList.toggle('focus-mode', on);
+    focusBtn.classList.toggle('active', on);
+    focusBtn.textContent = on ? '退出专注' : '专注模式';
+    try { localStorage.setItem('lr_focus', on ? '1' : '0'); } catch (_) {}
+  }
+  function applyTheme(paper) {
+    document.documentElement.setAttribute('data-theme', paper ? 'paper' : 'light');
+    themeBtn.classList.toggle('active', paper);
+    themeBtn.textContent = paper ? '明亮底色' : '纸张底色';
+    try { localStorage.setItem('lr_theme', paper ? 'paper' : 'light'); } catch (_) {}
+  }
+  let fontSize = 15.8;
+  try {
+    if (localStorage.getItem('lr_focus') === '1') applyFocus(true);
+    if (localStorage.getItem('lr_theme') === 'paper') applyTheme(true);
+    const savedSize = parseFloat(localStorage.getItem('lr_font'));
+    if (savedSize >= 13 && savedSize <= 20) { fontSize = savedSize; document.documentElement.style.setProperty('--font-size', fontSize + 'px'); }
+  } catch (_) {}
+  focusBtn.onclick = function () { applyFocus(!document.body.classList.contains('focus-mode')); };
+  themeBtn.onclick = function () { applyTheme(document.documentElement.getAttribute('data-theme') !== 'paper'); };
+  document.getElementById('fontDown').onclick = function () {
+    fontSize = Math.max(13.5, +(fontSize - 0.8).toFixed(1));
+    document.documentElement.style.setProperty('--font-size', fontSize + 'px');
+    try { localStorage.setItem('lr_font', String(fontSize)); } catch (_) {}
+  };
+  document.getElementById('fontUp').onclick = function () {
+    fontSize = Math.min(19.5, +(fontSize + 0.8).toFixed(1));
+    document.documentElement.style.setProperty('--font-size', fontSize + 'px');
+    try { localStorage.setItem('lr_font', String(fontSize)); } catch (_) {}
+  };
+
+  // 原图灯箱放大
+  const lightbox = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lightboxImg');
+  const lbCap = document.getElementById('lightboxCap');
+  document.querySelectorAll('figure.paper-fig img').forEach(function (img) {
+    img.addEventListener('click', function () {
+      lbImg.src = img.src; lbImg.alt = img.alt || '';
+      const fig = img.closest('figure');
+      const cap = fig ? fig.querySelector('figcaption') : null;
+      lbCap.textContent = cap ? cap.textContent : (img.alt || '');
+      lightbox.classList.add('open');
+      lightbox.setAttribute('aria-hidden', 'false');
+    });
+  });
+  function closeLightbox() { lightbox.classList.remove('open'); lightbox.setAttribute('aria-hidden', 'true'); }
+  lightbox.addEventListener('click', closeLightbox);
+
+  // 移动端抽屉与快捷键
+  const sidebar = document.getElementById('sidebar'), scrim = document.getElementById('scrim');
+  function closeNav() { sidebar.classList.remove('open'); scrim.classList.remove('show'); }
+  document.getElementById('menuBtn').onclick = function () {
+    sidebar.classList.toggle('open'); scrim.classList.toggle('show', sidebar.classList.contains('open'));
+  };
+  scrim.onclick = closeNav;
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeNav(); closeLightbox(); }
+    if ((e.key === 'f' || e.key === 'F') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
+      applyFocus(!document.body.classList.contains('focus-mode'));
+    }
+  });
+
+  // 首页体裁与入库批次联动筛选
+  function applyCardFilters() {
+    const activeType = document.querySelector('.type-tab.active');
+    const activeBatch = document.querySelector('.batch-tab.active');
+    const t = activeType ? activeType.dataset.type : 'all';
+    const b = activeBatch ? activeBatch.dataset.batch : 'all';
+    document.querySelectorAll('.paper-card').forEach(function (card) {
+      const okType = (t === 'all' || card.dataset.type === t);
+      const okBatch = (b === 'all' || card.dataset.added === b);
+      card.style.display = (okType && okBatch) ? '' : 'none';
+    });
+  }
+  document.querySelectorAll('.type-tab').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.type-tab').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      applyCardFilters();
+    });
+  });
+  document.querySelectorAll('.batch-tab').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.batch-tab').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      applyCardFilters();
+    });
+  });
+
+  if (window.mermaid) {
+    try {
+      mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'loose',
+        flowchart: { htmlLabels: true, useMaxWidth: true, curve: 'basis' },
+        themeVariables: { fontSize: '14px', primaryColor: '#eef3ff', primaryBorderColor: '#2f5fd6', lineColor: '#7b879b' } });
+      mermaid.init(undefined, document.querySelectorAll('.mermaid'));
+    } catch (err) { console.warn('Mermaid render failed:', err); }
+  }
+})();
+</script>
+<script defer src="enhance.js"></script>
+</body>
+</html>
