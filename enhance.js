@@ -187,14 +187,26 @@
         return;
       }
 
-      // Index page type filter tabs
+      // Index page type & batch filter tabs (combined)
       const tabBtn = e.target.closest(".type-tab");
-      if (tabBtn) {
-        document.querySelectorAll(".type-tab").forEach((b) => b.classList.remove("active"));
-        tabBtn.classList.add("active");
-        const t = tabBtn.dataset.type;
+      const batchBtn = e.target.closest(".batch-tab");
+      if (tabBtn || batchBtn) {
+        if (tabBtn) {
+          document.querySelectorAll(".type-tab").forEach((b) => b.classList.remove("active"));
+          tabBtn.classList.add("active");
+        }
+        if (batchBtn) {
+          document.querySelectorAll(".batch-tab").forEach((b) => b.classList.remove("active"));
+          batchBtn.classList.add("active");
+        }
+        const activeType = document.querySelector(".type-tab.active");
+        const activeBatch = document.querySelector(".batch-tab.active");
+        const t = activeType ? activeType.dataset.type : "all";
+        const b = activeBatch ? activeBatch.dataset.batch : "all";
         document.querySelectorAll(".paper-card").forEach((card) => {
-          card.style.display = t === "all" || card.dataset.type === t ? "" : "none";
+          const okType = t === "all" || card.dataset.type === t;
+          const okBatch = b === "all" || card.dataset.added === b;
+          card.style.display = okType && okBatch ? "" : "none";
         });
       }
     });

@@ -114,13 +114,21 @@ body.index-page.focus-mode .layout { grid-template-columns: 0 minmax(0, 1fr); }
 .kicker-code.survey { background: var(--accent); }
 .kicker-code.engineering { background: var(--amber); }
 .kicker-code.review { background: var(--rose); }
-.type-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 14px; }
+.type-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 10px; }
 .type-tab {
   padding: 5px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
   color: var(--ink-soft); font-size: 12.5px; font-weight: 640; cursor: pointer;
 }
 .type-tab:hover { border-color: var(--accent); color: var(--accent); }
 .type-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.batch-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; }
+.batch-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 2px; }
+.batch-tab {
+  padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.batch-tab:hover { border-color: var(--accent); color: var(--accent); }
+.batch-tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 
 /* ---------- 正文区 ---------- */
 main { min-width: 0; padding: 20px clamp(18px, 3.6vw, 56px) 96px; }
@@ -360,6 +368,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 .card-desc { color: var(--muted); font-size: 12.2px; margin-top: 5px; line-height: 1.56; }
 .card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
 .card-tag { font-size: 10.5px; padding: 1px 6px; border-radius: 4px; background: var(--code-bg); color: var(--muted); }
+.card-tag-date { background: var(--accent-soft); color: var(--accent); font-weight: 620; }
 .card-more { margin-top: 8px; color: var(--accent); font-size: 11.5px; font-weight: 660; }
 .index-page article { padding-top: 32px; max-width: 980px; }
 
@@ -423,7 +432,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
     </div>
   </div>
   <article>
-<div class="kicker"><span class="kicker-code research">研究求解</span><span>Sim-2026-CoherentRaster</span><span class="kicker-dot"></span><span>约 10 分钟阅读</span></div>
+<div class="kicker"><span class="kicker-code research">研究求解</span><span>Sim-2026-CoherentRaster</span><span class="kicker-dot"></span><span>加入于 2026-11-28</span><span class="kicker-dot"></span><span>约 10 分钟阅读</span></div>
 <h1 id="coherentraster-efficient-3d-gaussian-splatting-for-light-field-displays-学习型精读" data-title="CoherentRaster: Efficient 3D Gaussian Splatting for Light Field Displays：学习型精读">CoherentRaster: Efficient 3D Gaussian Splatting for Light Field Displays：学习型精读<a class="anchor no-math" href="#coherentraster-efficient-3d-gaussian-splatting-for-light-field-displays-学习型精读" aria-label="本节链接">#</a></h1>
 <blockquote class="meta" data-label="文献信息"><p><strong>稳定 ID</strong>：<code>Sim-2026-CoherentRaster</code><br>
 <strong>文献体裁</strong>：<code>研究求解型 (research)</code><br>
@@ -560,7 +569,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 </div>
 <script defer src="vendor/mermaid.min.js"></script>
 <script>
-const NAV_SECTIONS = [{"title": "研究求解 (5)", "collapsible": false, "items": [{"file": "paper_Sang-2018-WavefrontRecomposing.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sang 2018 · WavefrontRecomposing", "search": "Sang-2018-WavefrontRecomposing Sang 2018 · WavefrontRecomposing Interactive floating full-parallax digital three-dimensional light-field display based on wavefront recomposing 研究求解 Optics Express light-field-display wavefront-recomposing hfs compound-lens"}, {"file": "paper_Zhang-2025-ChrominanceLuminance.html", "badge": "研究", "badgeClass": "badge-research", "label": "Zhang 2025 · ChrominanceLuminance", "search": "Zhang-2025-ChrominanceLuminance Zhang 2025 · ChrominanceLuminance High-fidelity light-field display with enhanced information utilization by modulating chrominance and luminance separately 研究求解 Light: Science & Applications light-field-display chrominance-luminance perception-optics"}, {"file": "paper_Yang-2024-DirectL.html", "badge": "研究", "badgeClass": "badge-research", "label": "Yang 2024 · DirectL", "search": "Yang-2024-DirectL Yang 2024 · DirectL DirectL: Efficient Radiance Fields Rendering for 3D Light Field Displays 研究求解 ACM TOG radiance-fields light-field-rendering ray-order-rendering"}, {"file": "paper_Sim-2026-CoherentRaster.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sim 2026 · CoherentRaster", "search": "Sim-2026-CoherentRaster Sim 2026 · CoherentRaster CoherentRaster: Efficient 3D Gaussian Splatting for Light Field Displays 研究求解 SIGGRAPH 3dgs light-field-rendering subpixel-rasterization"}, {"file": "paper_Kim-2026-G2LF.html", "badge": "研究", "badgeClass": "badge-research", "label": "Kim 2026 · G2LF", "search": "Kim-2026-G2LF Kim 2026 · G2LF Real-time 3D Visualization of Radiance Fields on Light Field Displays 研究求解 PACMCGIT 3dgs light-field-rendering mpi-display-agnostic 4d-dynamic"}]}, {"title": "综述与专著 (1)", "collapsible": false, "items": [{"file": "paper_Sang-nd-3DDisplayMonograph.html", "badge": "专著", "badgeClass": "badge-survey", "label": "Sang · 3DDisplayMonograph", "search": "Sang-nd-3DDisplayMonograph Sang · 3DDisplayMonograph 3D显示技术（北邮光场与3D显示专著书稿，607页） 综述与专著 Monograph Manuscript light-field-display monograph optics-reference"}]}, {"title": "工程实践 (4)", "collapsible": false, "items": [{"file": "paper_Ji-2025-TextDrivenLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · TextDrivenLightField", "search": "Ji-2025-TextDrivenLightField Ji 2025 · TextDrivenLightField Text-driven light-field content editing for 3D light-field display based on Gaussian splatting 工程实践 Optics Express 3dgs text-editing light-field-display"}, {"file": "paper_Ji-2025-SingleImageHybridDiffusion.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · SingleImageHybridDiffusion", "search": "Ji-2025-SingleImageHybridDiffusion Ji 2025 · SingleImageHybridDiffusion Light-field image generation with a single image based on hybrid diffusion priors for 3D light-field displays 工程实践 Optics Express 3dgs single-image-generation diffusion-priors"}, {"file": "paper_Du-2026-AntialiasedMedicalLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Du 2026 · AntialiasedMedicalLightField", "search": "Du-2026-AntialiasedMedicalLightField Du 2026 · AntialiasedMedicalLightField High-quality medical content rendering for glasses-free 3D light-field interactive display based on anti-aliased 3DGS 工程实践 Optics Express 3dgs medical-3d anti-aliasing"}, {"file": "paper_Shi-2025-EditableFOVLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Shi 2025 · EditableFOVLightField", "search": "Shi-2025-EditableFOVLightField Shi 2025 · EditableFOVLightField Single-View Encoding of 3D Light Field Based on Editable Field of View Gaussian Splatting 工程实践 Photonics 3dgs splatter-image light-field-rendering"}]}];
+const NAV_SECTIONS = [{"title": "研究求解 (5)", "collapsible": false, "items": [{"file": "paper_Sang-2018-WavefrontRecomposing.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sang 2018 · WavefrontRecomposing", "search": "Sang-2018-WavefrontRecomposing Sang 2018 · WavefrontRecomposing Interactive floating full-parallax digital three-dimensional light-field display based on wavefront recomposing 研究求解 Optics Express light-field-display wavefront-recomposing hfs compound-lens 2026-11-28"}, {"file": "paper_Zhang-2025-ChrominanceLuminance.html", "badge": "研究", "badgeClass": "badge-research", "label": "Zhang 2025 · ChrominanceLuminance", "search": "Zhang-2025-ChrominanceLuminance Zhang 2025 · ChrominanceLuminance High-fidelity light-field display with enhanced information utilization by modulating chrominance and luminance separately 研究求解 Light: Science & Applications light-field-display chrominance-luminance perception-optics 2026-11-28"}, {"file": "paper_Yang-2024-DirectL.html", "badge": "研究", "badgeClass": "badge-research", "label": "Yang 2024 · DirectL", "search": "Yang-2024-DirectL Yang 2024 · DirectL DirectL: Efficient Radiance Fields Rendering for 3D Light Field Displays 研究求解 ACM TOG radiance-fields light-field-rendering ray-order-rendering 2026-11-28"}, {"file": "paper_Sim-2026-CoherentRaster.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sim 2026 · CoherentRaster", "search": "Sim-2026-CoherentRaster Sim 2026 · CoherentRaster CoherentRaster: Efficient 3D Gaussian Splatting for Light Field Displays 研究求解 SIGGRAPH 3dgs light-field-rendering subpixel-rasterization 2026-11-28"}, {"file": "paper_Kim-2026-G2LF.html", "badge": "研究", "badgeClass": "badge-research", "label": "Kim 2026 · G2LF", "search": "Kim-2026-G2LF Kim 2026 · G2LF Real-time 3D Visualization of Radiance Fields on Light Field Displays 研究求解 PACMCGIT 3dgs light-field-rendering mpi-display-agnostic 4d-dynamic 2026-11-28"}]}, {"title": "综述与专著 (1)", "collapsible": false, "items": [{"file": "paper_Sang-nd-3DDisplayMonograph.html", "badge": "专著", "badgeClass": "badge-survey", "label": "Sang · 3DDisplayMonograph", "search": "Sang-nd-3DDisplayMonograph Sang · 3DDisplayMonograph 3D显示技术（北邮光场与3D显示专著书稿，607页） 综述与专著 Monograph Manuscript light-field-display monograph optics-reference 2026-11-28"}]}, {"title": "工程实践 (4)", "collapsible": false, "items": [{"file": "paper_Ji-2025-TextDrivenLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · TextDrivenLightField", "search": "Ji-2025-TextDrivenLightField Ji 2025 · TextDrivenLightField Text-driven light-field content editing for 3D light-field display based on Gaussian splatting 工程实践 Optics Express 3dgs text-editing light-field-display 2026-11-28"}, {"file": "paper_Ji-2025-SingleImageHybridDiffusion.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · SingleImageHybridDiffusion", "search": "Ji-2025-SingleImageHybridDiffusion Ji 2025 · SingleImageHybridDiffusion Light-field image generation with a single image based on hybrid diffusion priors for 3D light-field displays 工程实践 Optics Express 3dgs single-image-generation diffusion-priors 2026-11-28"}, {"file": "paper_Du-2026-AntialiasedMedicalLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Du 2026 · AntialiasedMedicalLightField", "search": "Du-2026-AntialiasedMedicalLightField Du 2026 · AntialiasedMedicalLightField High-quality medical content rendering for glasses-free 3D light-field interactive display based on anti-aliased 3DGS 工程实践 Optics Express 3dgs medical-3d anti-aliasing 2026-11-28"}, {"file": "paper_Shi-2025-EditableFOVLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Shi 2025 · EditableFOVLightField", "search": "Shi-2025-EditableFOVLightField Shi 2025 · EditableFOVLightField Single-View Encoding of 3D Light Field Based on Editable Field of View Gaussian Splatting 工程实践 Photonics 3dgs splatter-image light-field-rendering 2026-11-28"}]}];
 const CURRENT_FILE = "paper_Sim-2026-CoherentRaster.html";
 (function () {
   const nav = document.getElementById('reportNav');
@@ -699,15 +708,30 @@ const CURRENT_FILE = "paper_Sim-2026-CoherentRaster.html";
     }
   });
 
-  // 首页体裁筛选标签
+  // 首页体裁与入库批次联动筛选
+  function applyCardFilters() {
+    const activeType = document.querySelector('.type-tab.active');
+    const activeBatch = document.querySelector('.batch-tab.active');
+    const t = activeType ? activeType.dataset.type : 'all';
+    const b = activeBatch ? activeBatch.dataset.batch : 'all';
+    document.querySelectorAll('.paper-card').forEach(function (card) {
+      const okType = (t === 'all' || card.dataset.type === t);
+      const okBatch = (b === 'all' || card.dataset.added === b);
+      card.style.display = (okType && okBatch) ? '' : 'none';
+    });
+  }
   document.querySelectorAll('.type-tab').forEach(function (btn) {
     btn.addEventListener('click', function () {
       document.querySelectorAll('.type-tab').forEach(function (b) { b.classList.remove('active'); });
       btn.classList.add('active');
-      const t = btn.dataset.type;
-      document.querySelectorAll('.paper-card').forEach(function (card) {
-        card.style.display = (t === 'all' || card.dataset.type === t) ? '' : 'none';
-      });
+      applyCardFilters();
+    });
+  });
+  document.querySelectorAll('.batch-tab').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.batch-tab').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      applyCardFilters();
     });
   });
 
