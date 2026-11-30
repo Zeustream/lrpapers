@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DirectL: Efficient Radiance Fields Rendering for 3D Light Field Displays：学习型精读</title>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']], processEscapes: true },
+  svg: { fontCache: 'global' },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', '.no-math'] }
+};
+</script>
+<script defer src="vendor/tex-svg-full.js"></script>
+<style>
+:root {
+  --bg: #f4f6fb; --surface: #ffffff; --surface-soft: #f8faff;
+  --ink: #1c2433; --ink-soft: #3f4a5c; --muted: #697486;
+  --line: #e4e8f1; --accent: #2f5fd6; --accent-soft: #eef3ff;
+  --teal: #0e8d7f; --teal-soft: #eaf8f5;
+  --amber: #b45309; --amber-soft: #fff8e7;
+  --violet: #6d28d9; --violet-soft: #f4effe;
+  --rose: #b42318; --rose-soft: #fef0ef;
+  --code-bg: #f3f5fa;
+  --shadow: 0 1px 2px rgba(16,24,40,.04), 0 10px 28px rgba(16,24,40,.055);
+  --font-size: 15.8px;
+}
+html[data-theme="paper"] {
+  --bg: #f3efe6; --surface: #fdfbf6; --surface-soft: #f7f3e8;
+  --ink: #27231e; --ink-soft: #4c453c; --muted: #786e60;
+  --line: #e6dfd1; --accent: #2c5cc5; --accent-soft: #edf2fc;
+  --code-bg: #f3eee3;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: var(--font-size); line-height: 1.85; -webkit-font-smoothing: antialiased;
+  transition: background-color .18s ease, color .18s ease;
+}
+::selection { background: #dbe6ff; color: #1e3a8a; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.progress {
+  position: fixed; z-index: 60; left: 0; top: 0; height: 3px; width: 0;
+  background: linear-gradient(90deg, var(--accent), var(--teal)); transition: width .08s linear;
+}
+.layout {
+  display: grid; grid-template-columns: 256px minmax(0, 1fr) 220px;
+  min-height: 100vh; transition: grid-template-columns .2s ease;
+}
+body.focus-mode .layout { grid-template-columns: 0 minmax(0, 1fr) 0; }
+body.focus-mode .sidebar, body.focus-mode .toc-col {
+  width: 0; padding: 0; border: 0; overflow: hidden; opacity: 0; pointer-events: none;
+}
+body.index-page .layout { grid-template-columns: 256px minmax(0, 1fr); }
+body.index-page .toc-col { display: none; }
+body.index-page.focus-mode .layout { grid-template-columns: 0 minmax(0, 1fr); }
+
+/* ---------- 左侧导航 ---------- */
+.sidebar {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 20px 12px 34px;
+  background: var(--surface); border-right: 1px solid var(--line);
+}
+.brand {
+  display: flex; gap: 10px; align-items: center; padding: 2px 8px 14px;
+  border-bottom: 1px solid var(--line); margin-bottom: 12px;
+}
+.brand-icon {
+  display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 auto; border-radius: 9px;
+  background: linear-gradient(135deg, var(--accent), #5e82ec); color: #fff; font-size: 16px;
+  box-shadow: 0 4px 12px rgba(47,95,214,.22);
+}
+.brand a { color: var(--ink); font-weight: 760; font-size: 14.5px; letter-spacing: .01em; }
+.brand p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+.filter {
+  width: calc(100% - 12px); margin: 0 6px 10px; padding: 7px 10px; border: 1px solid var(--line);
+  border-radius: 8px; font-size: 12.5px; outline: none; background: var(--surface-soft); color: var(--ink);
+}
+.filter:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.nav-section { margin-bottom: 6px; }
+.nav-group {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 10.5px; letter-spacing: .08em; color: var(--muted); font-weight: 750;
+  padding: 12px 8px 4px; text-transform: uppercase;
+}
+.nav-group-toggle {
+  cursor: pointer; user-select: none; border-radius: 6px; padding: 9px 8px 6px; margin-top: 6px;
+}
+.nav-group-toggle:hover { background: var(--surface-soft); color: var(--ink); }
+.nav-group-toggle::after { content: "▾"; font-size: 11px; transition: transform .15s; }
+.nav-section.collapsed .nav-group-toggle::after { transform: rotate(-90deg); }
+.nav-section.collapsed .nav-items { display: none; }
+.nav-item {
+  display: flex; gap: 8px; align-items: flex-start; padding: 7px 8px; border-radius: 8px;
+  color: var(--ink-soft); font-size: 12.5px; line-height: 1.42; border-left: 2px solid transparent;
+}
+.nav-item:hover { background: var(--surface-soft); text-decoration: none; }
+.nav-item.active { background: var(--accent-soft); border-left-color: var(--accent); color: var(--accent); font-weight: 680; }
+.badge {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 26px; height: 20px; padding: 0 5px; border-radius: 6px; background: var(--code-bg);
+  color: var(--muted); font-size: 10.5px; font-weight: 750; font-variant-numeric: tabular-nums;
+}
+.badge-research { background: var(--teal-soft); color: var(--teal); }
+.badge-survey { background: var(--accent-soft); color: var(--accent); }
+.badge-engineering { background: var(--amber-soft); color: var(--amber); }
+.badge-review { background: var(--rose-soft); color: var(--rose); }
+.nav-item.active .badge { background: var(--accent); color: #fff; }
+.kicker-code.research { background: var(--teal); }
+.kicker-code.survey { background: var(--accent); }
+.kicker-code.engineering { background: var(--amber); }
+.kicker-code.review { background: var(--rose); }
+.type-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 14px; }
+.type-tab {
+  padding: 5px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--ink-soft); font-size: 12.5px; font-weight: 640; cursor: pointer;
+}
+.type-tab:hover { border-color: var(--accent); color: var(--accent); }
+.type-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* ---------- 正文区 ---------- */
+main { min-width: 0; padding: 20px clamp(18px, 3.6vw, 56px) 96px; }
+.page-head {
+  max-width: 880px; margin: 0 auto 14px; display: flex; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px; align-items: center; font-size: 12px; color: var(--muted);
+}
+.page-head a { color: var(--muted); }
+.page-head a:hover { color: var(--accent); }
+.head-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tool-btn {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
+  border: 1px solid var(--line); border-radius: 7px; background: var(--surface);
+  color: var(--ink-soft); font-size: 11.5px; font-weight: 600; cursor: pointer;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.tool-btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.tool-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+article {
+  max-width: 880px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 16px; padding: clamp(26px, 4vw, 50px) clamp(24px, 4.6vw, 56px) 64px;
+  box-shadow: var(--shadow);
+}
+body.focus-mode article { max-width: 820px; }
+
+.kicker {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px;
+  font-size: 11.5px; color: var(--muted);
+}
+.kicker-code {
+  background: var(--accent); color: #fff; padding: 2px 9px; border-radius: 6px;
+  font-weight: 740; letter-spacing: .03em; font-size: 11px;
+}
+.kicker-code.learning { background: var(--teal); }
+.kicker-code.legacy { background: #64748b; }
+.kicker-dot { width: 3px; height: 3px; border-radius: 50%; background: #b9c1d0; }
+
+article h1 {
+  font-size: clamp(23px, 2.5vw, 30px); line-height: 1.38; margin: 0 0 22px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--line); letter-spacing: -.012em; font-weight: 760;
+}
+article h2 {
+  font-size: 20px; line-height: 1.48; margin: 42px 0 15px; padding: 2px 0 2px 13px;
+  border-left: 3px solid var(--accent); scroll-margin-top: 20px; font-weight: 740;
+}
+article h3 {
+  font-size: 16.8px; margin: 28px 0 10px; padding-left: 12px; position: relative;
+  scroll-margin-top: 20px; font-weight: 710;
+}
+article h3::before {
+  content: ""; position: absolute; left: 0; top: .72em; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--teal);
+}
+article h4 { font-size: 15px; margin: 20px 0 8px; color: var(--ink-soft); font-weight: 700; }
+article h2[id], article h3[id] { position: relative; }
+.anchor { margin-left: 8px; font-size: .72em; color: #aab3c4; font-weight: 500; opacity: 0; transition: opacity .15s; }
+h2:hover .anchor, h3:hover .anchor { opacity: 1; }
+article p { margin: 13px 0; }
+article ul, article ol { padding-left: 24px; margin: 12px 0; }
+article li { margin: 6px 0; }
+article li::marker { color: var(--accent); }
+article li > ul, article li > ol { margin: 5px 0; }
+strong { font-weight: 720; color: var(--ink); }
+hr { border: 0; border-top: 1px dashed var(--line); margin: 32px 0; }
+
+/* ---------- 语义卡片（元数据 / 暂停思考 / 原文事实 / 推断） ---------- */
+blockquote {
+  position: relative; margin: 18px 0; padding: 13px 18px 13px 20px; background: var(--surface-soft);
+  border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; color: var(--ink-soft); font-size: .94em;
+}
+blockquote[data-label]::before {
+  content: attr(data-label); display: inline-block; margin-right: 8px;
+  padding: 1px 8px; border-radius: 5px; background: var(--accent); color: #fff;
+  font-size: 10.5px; font-weight: 720; vertical-align: 1px;
+}
+blockquote.meta { background: var(--accent-soft); border-left-color: var(--accent); font-size: .88em; line-height: 1.72; }
+blockquote.pause {
+  background: linear-gradient(135deg, #fff9ec 0%, #f5f2ff 100%);
+  border-left: 4px solid var(--violet); border-top: 1px solid #e7e1fa; border-right: 1px solid #e7e1fa; border-bottom: 1px solid #e7e1fa;
+  border-radius: 10px; padding: 15px 20px; color: var(--ink);
+}
+html[data-theme="paper"] blockquote.pause { background: linear-gradient(135deg, #fbf4e2 0%, #f4efe8 100%); }
+blockquote.pause[data-label]::before { background: var(--violet); }
+blockquote.fact { background: var(--teal-soft); border-left-color: var(--teal); }
+blockquote.fact[data-label]::before { background: var(--teal); }
+blockquote.inference { background: var(--amber-soft); border-left-color: var(--amber); }
+blockquote.inference[data-label]::before { background: var(--amber); }
+blockquote p { margin: 5px 0; }
+
+/* ---------- 折叠交互（自测答案 / 原文速查 / 归档） ---------- */
+details {
+  margin: 12px 0 16px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface-soft); overflow: hidden;
+}
+details > summary {
+  cursor: pointer; list-style: none; padding: 10px 15px; font-size: .9em; font-weight: 680;
+  color: var(--accent); display: flex; align-items: center; gap: 8px; user-select: none;
+}
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before {
+  content: "▸"; display: inline-block; font-size: 12px; color: var(--accent);
+  transition: transform .16s ease;
+}
+details[open] > summary::before { transform: rotate(90deg); }
+details[open] > summary { border-bottom: 1px solid var(--line); background: var(--accent-soft); }
+details > .details-body { padding: 12px 18px 14px; font-size: .93em; color: var(--ink-soft); }
+details > .details-body > :first-child { margin-top: 0; }
+details > .details-body > :last-child { margin-bottom: 0; }
+
+/* ---------- 原图与灯箱 ---------- */
+figure.paper-fig {
+  margin: 22px 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: #ffffff; text-align: center;
+}
+figure.paper-fig img {
+  max-width: 100%; height: auto; border-radius: 6px; cursor: zoom-in;
+  display: block; margin: 0 auto; transition: transform .15s ease;
+}
+figure.paper-fig img:hover { opacity: .96; }
+figure.paper-fig figcaption {
+  margin-top: 10px; font-size: 12.8px; line-height: 1.62; color: var(--muted); text-align: left;
+}
+.lightbox {
+  position: fixed; inset: 0; z-index: 100; display: none; place-items: center; padding: 28px;
+  background: rgba(15, 21, 34, .84); backdrop-filter: blur(4px); cursor: zoom-out;
+}
+.lightbox.open { display: grid; }
+.lightbox img {
+  max-width: min(96vw, 1280px); max-height: 86vh; background: #fff; padding: 10px;
+  border-radius: 10px; box-shadow: 0 24px 60px rgba(0,0,0,.45);
+}
+.lightbox-cap {
+  margin-top: 10px; color: rgba(255,255,255,.88); font-size: 13px; text-align: center; max-width: 900px;
+}
+
+/* ---------- 代码 / 表格 / 标签 ---------- */
+code {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: .86em;
+  background: var(--code-bg); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; color: #ad2156;
+}
+.code-wrap { margin: 16px 0; }
+pre {
+  background: #1c2434; color: #e7ecf7; padding: 15px 18px; border-radius: 10px; overflow-x: auto;
+  font-size: 12.8px; line-height: 1.65;
+}
+pre code { background: transparent; border: 0; color: inherit; padding: 0; font-size: inherit; }
+.table-wrap {
+  width: 100%; overflow-x: auto; margin: 18px 0; border: 1px solid var(--line);
+  border-radius: 11px; background: var(--surface);
+}
+table { border-collapse: collapse; width: 100%; font-size: 13.2px; line-height: 1.65; }
+th, td { border-bottom: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; }
+thead th { background: var(--surface-soft); font-weight: 720; white-space: nowrap; color: var(--ink); }
+tbody tr:nth-child(even) { background: rgba(128,140,165,.035); }
+tbody tr:hover { background: var(--accent-soft); }
+tbody tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+.tag { display: inline-block; padding: 1px 7px; border-radius: 5px; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+.tag-missing { background: var(--amber-soft); color: var(--amber); }
+.tag-tier { background: var(--accent-soft); color: var(--accent); }
+.tag-fact { background: var(--teal-soft); color: var(--teal); }
+.tag-rel { background: var(--teal-soft); color: var(--teal); }
+.tag-assoc { background: var(--violet-soft); color: var(--violet); }
+.tag-clue { background: var(--amber-soft); color: var(--amber); }
+.pdf-link { white-space: nowrap; }
+.pdf-link::before {
+  content: "PDF"; display: inline-block; margin-right: 5px; padding: 0 5px; border-radius: 4px;
+  background: var(--rose-soft); color: var(--rose); font-size: 10px; font-weight: 750; vertical-align: 1px;
+}
+.report-link { white-space: nowrap; }
+.report-link::before {
+  content: "笔记"; display: inline-block; margin-right: 5px; padding: 0 5px; border-radius: 4px;
+  background: var(--accent-soft); color: var(--accent); font-size: 10px; font-weight: 750; vertical-align: 1px;
+}
+.math-block { overflow-x: auto; overflow-y: hidden; margin: 14px 0; text-align: center; }
+mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.mermaid-wrap { margin: 20px 0; border: 1px solid var(--line); border-radius: 11px; overflow-x: auto; background: #fbfcff; }
+.figure-cap {
+  padding: 7px 14px; border-bottom: 1px solid var(--line); background: var(--surface-soft); color: var(--muted);
+  font-size: 11px; font-weight: 700; letter-spacing: .06em;
+}
+.mermaid { padding: 16px; text-align: center; min-height: 40px; }
+
+/* ---------- 右侧目录 ---------- */
+.toc-col {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 28px 14px 40px 16px;
+  border-left: 1px solid var(--line); background: transparent;
+}
+.toc-title { font-size: 10.5px; letter-spacing: .12em; color: var(--muted); font-weight: 750; margin: 0 0 10px 10px; }
+#toc a {
+  display: block; padding: 5px 8px 5px 11px; border-left: 2px solid var(--line); font-size: 11.8px;
+  color: var(--muted); line-height: 1.44;
+}
+#toc a.lvl-3 { padding-left: 22px; font-size: 11.2px; opacity: .88; }
+#toc a:hover { color: var(--accent); text-decoration: none; }
+#toc a.active {
+  border-left-color: var(--accent); color: var(--accent); font-weight: 680;
+  background: var(--accent-soft); border-radius: 0 6px 6px 0;
+}
+.to-top {
+  position: fixed; right: 22px; bottom: 24px; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); cursor: pointer;
+  color: var(--accent); font-size: 17px; display: none; align-items: center; justify-content: center;
+}
+.to-top.show { display: flex; }
+.menu-btn { display: none; }
+.scrim { display: none; }
+
+/* ---------- 总览工作台 ---------- */
+.hero {
+  padding: 28px 30px; border-radius: 16px; margin-bottom: 24px; color: #fff;
+  background: linear-gradient(125deg, #2753c4 0%, #3d6be0 52%, #0f9688 100%);
+  box-shadow: 0 12px 30px rgba(47,95,214,.18);
+}
+.hero h1 { margin: 0 0 8px; font-size: clamp(23px, 2.8vw, 31px); line-height: 1.32; font-weight: 760; border: 0; padding: 0; color: #fff; }
+.hero p { margin: 0; max-width: 720px; font-size: 13.5px; line-height: 1.72; color: rgba(255,255,255,.9); }
+.hero code { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.28); color: #fff; }
+.hero-stats { display: flex; flex-wrap: wrap; gap: 26px; margin-top: 20px; }
+.hero-stat b { display: block; font-size: 21px; line-height: 1.2; font-weight: 760; }
+.hero-stat span { font-size: 11.5px; color: rgba(255,255,255,.82); }
+.group-title {
+  display: flex; align-items: center; gap: 12px; margin: 28px 0 12px; font-size: 15px;
+  font-weight: 740; color: var(--ink);
+}
+.group-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.card {
+  display: flex; gap: 12px; align-items: flex-start; padding: 15px 16px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--surface); color: var(--ink);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.card:hover { border-color: var(--accent); box-shadow: 0 8px 20px rgba(47,95,214,.09); transform: translateY(-2px); text-decoration: none; }
+.card.featured { border-color: rgba(14,141,127,.45); background: linear-gradient(180deg, #f3fcf9 0%, var(--surface) 100%); }
+.card-title { font-weight: 710; font-size: 14px; line-height: 1.45; }
+.card-desc { color: var(--muted); font-size: 12.2px; margin-top: 5px; line-height: 1.56; }
+.card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.card-tag { font-size: 10.5px; padding: 1px 6px; border-radius: 4px; background: var(--code-bg); color: var(--muted); }
+.card-more { margin-top: 8px; color: var(--accent); font-size: 11.5px; font-weight: 660; }
+.index-page article { padding-top: 32px; max-width: 980px; }
+
+/* ---------- 响应式与打印 ---------- */
+@media (max-width: 1300px) {
+  .layout { grid-template-columns: 244px minmax(0, 1fr); }
+  .toc-col { display: none; }
+}
+@media (max-width: 880px) {
+  .layout, body.index-page .layout { display: block; }
+  .sidebar {
+    position: fixed; z-index: 41; left: 0; top: 0; width: 272px; transform: translateX(-100%);
+    transition: transform .22s ease; box-shadow: 12px 0 30px rgba(16,24,40,.14);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .scrim {
+    display: block; position: fixed; inset: 0; z-index: 40; background: rgba(20,28,45,.38);
+    opacity: 0; pointer-events: none; transition: opacity .22s;
+  }
+  .scrim.show { opacity: 1; pointer-events: auto; }
+  .menu-btn {
+    display: inline-flex; position: fixed; z-index: 42; left: 12px; top: 12px; width: 36px; height: 36px;
+    border-radius: 9px; background: var(--surface); border: 1px solid var(--line); cursor: pointer;
+    align-items: center; justify-content: center; color: var(--ink); font-size: 17px; box-shadow: var(--shadow);
+  }
+  main { padding: 58px 14px 80px; }
+  article { padding: 24px 18px 46px; border-radius: 12px; }
+  .page-head { padding-left: 42px; }
+}
+@media print {
+  body { background: #fff; font-size: 11pt; }
+  .sidebar, .toc-col, .page-head, .to-top, .menu-btn, .scrim, .progress, .anchor, .lightbox { display: none !important; }
+  .layout { display: block; } main { padding: 0; }
+  article { border: 0; box-shadow: none; padding: 0; max-width: none; border-radius: 0; }
+  a { color: inherit; } table, .mermaid-wrap, blockquote, figure.paper-fig { break-inside: avoid; }
+}
+</style>
+</head>
+<body class="">
+<div class="progress" id="progress"></div>
+<button class="menu-btn" id="menuBtn" aria-label="打开导航">☰</button>
+<div class="scrim" id="scrim"></div>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="brand-icon">▦</div>
+    <div><a href="index.html">文献库</a><p>Markdown 源 · 离线阅读器</p></div>
+  </div>
+  <input class="filter" id="navFilter" type="search" placeholder="筛选论文 / 报告…" autocomplete="off">
+  <nav id="reportNav"></nav>
+</aside>
+<main>
+  <div class="page-head">
+    <div><a href="index.html">文献库</a> <span>/</span> 研究求解 · Yang-2024-DirectL</div>
+    <div class="head-actions">
+      <button class="tool-btn" id="focusBtn" title="切换专注阅读模式 (快捷键 F)">专注模式</button>
+      <button class="tool-btn" id="themeBtn" title="切换柔和纸张底色">纸张底色</button>
+      <button class="tool-btn" id="fontDown" title="缩小字号">A-</button>
+      <button class="tool-btn" id="fontUp" title="放大字号">A+</button>
+      <a class="tool-btn" href="javascript:window.print()">打印 / PDF</a>
+    </div>
+  </div>
+  <article>
+<div class="kicker"><span class="kicker-code research">研究求解</span><span>Yang-2024-DirectL</span><span class="kicker-dot"></span><span>约 11 分钟阅读</span></div>
+<h1 id="directl-efficient-radiance-fields-rendering-for-3d-light-field-displays-学习型精读" data-title="DirectL: Efficient Radiance Fields Rendering for 3D Light Field Displays：学习型精读">DirectL: Efficient Radiance Fields Rendering for 3D Light Field Displays：学习型精读<a class="anchor no-math" href="#directl-efficient-radiance-fields-rendering-for-3d-light-field-displays-学习型精读" aria-label="本节链接">#</a></h1>
+<blockquote class="meta" data-label="文献信息"><p><strong>稳定 ID</strong>：<code>Yang-2024-DirectL</code><br>
+<strong>文献体裁</strong>：<code>研究求解型 (research)</code><br>
+<strong>作者 / 机构 / 载体 / 年份</strong>：Zongyuan Yang（共一）, Baolin Liu（共一）, Yingde Song（共一）, Yongping Xiong（通讯）, Lan Yi（北京邮电大学网络与交换技术全国重点实验室），Zhaohe Zhang, Xunbo Yu（于迅博，通讯）（北京邮电大学信息光子学与光通信全国重点实验室） / <em>ACM Transactions on Graphics (TOG)</em> 预印本（arXiv:2407.14053v1, 2024）<br>
+<strong>源文件</strong>：<span class="pdf-link" title="原 PDF 仅保存在本地，不随在线笔记公开">原 PDF 仅本地保存</span><br>
+<strong>阅读目的</strong>：理解柱透镜裸眼 3D 光场屏如何将辐射场渲染从“多视角渲染再交织”转为“按硬件光路直接生成光线”，以及这一思路为何在 NeRF 与 3DGS 上呈现出截然不同的性能特征。<br>
+<strong>证据说明</strong>：正文锚定原文页码、公式与图表（p. 1–29）；“合理重建”和“分析联想”均作标示，不等同于作者原话。</p></blockquote>
+<hr>
+<h2 id="一-进入问题现场" data-title="一、进入问题现场">一、进入问题现场<a class="anchor no-math" href="#一-进入问题现场" aria-label="本节链接">#</a></h2>
+<p>裸眼 3D 光场显示器（Light Field Display, LFD）通过在液晶面板前方贴合倾斜柱透镜光栅，将不同子像素发出的光线折射到不同观看方向，从而提供多视点连续运动视差与立体深度（Sec. 1, p. 1–2; Sec. 3.1, p. 7–8）。2024 年前后，硬件端已经能够制造 7.9 英寸 2K（48 视点）、15.6 英寸 4K（60 视点）乃至 65 英寸 8K（96 视点、80° 视场角）的高密度、低串扰（1.25%）光场样机（Table 1, p. 17; Appendix A, p. 29）。但内容端与渲染端却明显滞后：传统 3D 网格资产制作门槛高，而将神经辐射场（NeRF）或 3D 高斯泼溅（3DGS）转换为网格又容易在细薄结构、毛发与复杂真实场景上产生几何和拓扑失真（Sec. 1, p. 3）。</p>
+<p>因此，一个直接的工程需求是将辐射场渲染器直接接入柱透镜光场屏。当时最常见的做法是<strong>多视角渲染（Multi-View Rendering, MVR）加交织（Interlacing）</strong>：先分别渲染 \(N_v\) 张不同角度的透视图像，再依据柱透镜光栅的标定参数，从各视点图像中抽取对应 RGB 子像素拼成一张与面板同分辨率的编码图（Sec. 2.1, p. 5; Sec. 3.1, p. 8）。这一标准范式面临清晰的两难：</p>
+<ul>
+<li><p><strong>按屏幕原生分辨率渲染（HR）</strong>：在 48、60、96 视点屏幕上，需要渲染的总像素量分别达到面板原生像素的 48 倍、60 倍和 96 倍，而最终交织阶段会丢弃超过 90% 甚至 98% 的已渲染像素（Sec. 1, p. 3; Fig. 5, p. 19）。即使使用烘焙加速后的 SNeRG 或原生 3DGS，在 RTX 3090 上渲染 4K/8K 真实场景的帧率也会降到 0.1–0.9 FPS（Table 2–3, p. 17）。</p></li>
+<li><p><strong>降低单视点分辨率再上采样（LR / MR）</strong>：这是多数商用屏 SDK 为维持交互帧率采取的折中方案（例如 4K 屏单视点降至 \(800 \times 450\)，总像素仍为原生屏的 2.60 倍，Table 1, p. 17; Fig. 5, p. 19）。但在串扰仅 1.25% 的高清大屏上，大幅上采样插值会带来明显的清晰度下降、边缘膨胀与景深立体感衰减（Sec. 2.1, p. 5; Fig. 6, p. 22）。论文还指出，老式方案中常用的相邻视点加权插值在现代高密度、低串扰光场屏上反而会人为引入视角串扰（Sec. 3.1, p. 8）。</p></li>
+</ul>
+<p>简单增加算力很难在 60–96 倍的线性冗余下解决问题。想要在保住 HR 级清晰度的同时避免无效像素计算，就必须重新审视“先渲染多张图像、再挑选子像素”这一渲染顺序本身。</p>
+<hr>
+<h2 id="二-跟随思路演化" data-title="二、跟随思路演化">二、跟随思路演化<a class="anchor no-math" href="#二-跟随思路演化" aria-label="本节链接">#</a></h2>
+<p>论文的求解路径可以按“翻转渲染顺序 → 消除三通道冗余 → 适配 NeRF 逐光线求值 → 将 3DGS 改写为光线顺序遍历”四步展开。</p>
+<h3 id="转折-1-从多视角渲染转向光线顺序渲染-但仍面临-3-倍光线冗余" data-title="转折 1：从多视角渲染转向光线顺序渲染，但仍面临 3 倍光线冗余">转折 1：从多视角渲染转向光线顺序渲染，但仍面临 3 倍光线冗余<a class="anchor no-math" href="#转折-1-从多视角渲染转向光线顺序渲染-但仍面临-3-倍光线冗余" aria-label="本节链接">#</a></h3>
+<p>作者跳出“先出图、后切分”的 MVR 流程，借鉴 Nam et al. [2017] 的<strong>光线顺序渲染（Ray-Order Rendering, ROR）</strong>思路（Sec. 5, p. 11）：既然每块柱透镜光场屏的光学参数（光栅线数 \(L_x\)、倾角 \(\alpha\)、贴合偏移 \(K_{\text{offset}}\)、视点数 \(N_v\)）在出厂标定后是固定的，那么编码图上每一个物理子像素 \((x, y, k)\) 归属哪个视点 \(v\)、对应哪个视点内坐标 \((x^v, y^v)\)，就可以完全在<strong>离线阶段</strong>预先算好（Sec. 4, p. 10; Alg. 1, p. 9）。</p>
+<p>按照这一思路，渲染器只需直接渲染编码图真正需要的光线，总工作量立刻从 48–96 倍面板像素降下来。但深入到子像素层面后，立即出现了一个新的效率瓶颈：</p>
+<ul>
+<li>编码图同一物理像素 \((x, y)\) 下的 R、G、B 三个子像素具有不同的水平子像素偏移 \(k \in \{0, 1, 2\}\)，代入柱透镜交织映射公式后，它们几乎必然归属于<strong>三个不同的视点</strong>（Sec. 5, p. 11–12）。</li>
+<li>而无论是 NeRF 还是 3DGS，渲染一条光线天然同时计算出完整的 RGB 三个通道，只算单一颜色通道几乎无法节省体渲染采样或神经网络推理的耗时。</li>
+</ul>
+<p>因此，如果严格按编码图一对一映射来发射光线（论文中的 <code>Standard</code> 光线顺序方案），一张 \(w \times h\) 的编码图有 \(3wh\) 个子像素，就需要发射 <strong>\(3wh\) 条独立光线</strong>——每条光线算完 RGB 后仍要丢弃其中 2 个通道，计算倍率停留在原生分辨率的 3.0 倍（Sec. 5, p. 12; Table 6, p. 20）。</p>
+<blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：每一条已经算好的光线都会免费附带同一视点下另外两个颜色通道（例如为了取 R 通道算了某条光线，它的 G 和 B 也已经算出来了）。在尽量不影响人眼观看 3D 清晰度的前提下，你会如何处理这些本来要丢弃的子像素值，把光线数从 \(3wh\) 进一步压低？</p></blockquote>
+<h3 id="转折-2-借助柱透镜子像素混色特性-用局部邻域复用将光线量再减半" data-title="转折 2：借助柱透镜子像素混色特性，用局部邻域复用将光线量再减半">转折 2：借助柱透镜子像素混色特性，用局部邻域复用将光线量再减半<a class="anchor no-math" href="#转折-2-借助柱透镜子像素混色特性-用局部邻域复用将光线量再减半" aria-label="本节链接">#</a></h3>
+<p><strong>论文的选择</strong>：引入<strong>子像素复用（Subpixel Repurposing）</strong>机制（Sec. 5, p. 12–14; Fig. 4, p. 11）。</p>
+<figure class="paper-fig"><img src="assets/Yang-2024-DirectL/fig4_subpixel_repurposing.png" alt="Fig. 4 DirectL 子像素复用示意图" loading="lazy"><figcaption>图 1（原文 Fig. 4, p. 11）：左侧 One to One 映射中，同一视点 16 的三个不同位置各自只取 R、G、B 之一并丢弃其余两通道；右侧子像素复用将位置 <code>(16, 11, 3)</code> 计算出的完整 RGB 三通道就近填入相邻的同视点 G、B 空槽，减少约一半渲染光线。</figcaption></figure>
+<p>作者依据柱透镜 LCD 显示的一项既有结论 [Yeh &amp; Gu 2009; Zhang et al. 2017]：同一光栅单元局部邻域内，距离最近的同视点 R、G、B 子像素经柱透镜折射后，会在人眼中融合为同一视觉像素颜色（Sec. 5, p. 12）。基于这一物理特性，作者在离线预计算阶段将面板按宽为 \(P_w\) 个光栅单元划分互不相交的区域（默认 \(P_w = 2\)），沿光栅倾斜条纹顺序扫描每个子像素：</p>
+<ul>
+<li>当遇到某个视点 \(v\) 的 R 通道需求且缓存为空时，记录一条需渲染的光线 \((v, x, y)\)，同时将顺带算出的闲置 G、B 通道坐标暂存到该视点的复用缓存 \(B_{\text{rgb}}\) 中；</li>
+<li>随后在相邻的局部搜索窗口内遇到同一视点 \(v\) 的 G 或 B 通道需求时，直接从 \(B_{\text{rgb}}\) 取出刚才算好的坐标进行复用，不再发射新光线（Sec. 5, Eqs. 11–14, p. 12–13; Alg. 2, p. 14）。</li>
+</ul>
+<p><strong>为什么有效</strong>：这在工程直觉上与图形学中<strong>渲染结果缓存与通道重排（gather/reorder）</strong>以及图像压缩里的<strong>局部空间复用</strong>很相近 <span class="tag tag-assoc">分析联想</span>——把一条光线产生的完整 RGB 向量拆散到同一视点相邻的 3 个颜色槽中，使单条光线的有效利用率从 1/3 提升至约 2/3 以上。论文实测表明，取 \(P_w = 2\) 时，渲染光线数相对面板像素的倍率 \(\beta = N_{\text{rays}} / wh\) 从 3.0 降至 <strong>1.45（2K）、1.37（4K）和 1.37（8K）</strong>，在光线顺序渲染基础上又减少了约 52%–54% 的计算量（Fig. 5, p. 19; Table 6, p. 20）。</p>
+<figure class="paper-fig"><img src="assets/Yang-2024-DirectL/fig5_pixel_ratio.png" alt="Fig. 5 不同方法渲染像素倍率对比" loading="lazy"><figcaption>图 2（原文 Fig. 5, p. 19）：不同方法需渲染的总像素相对屏幕原生分辨率的倍率对比。HR 随视点数升至 48/60/96 倍，而 DirectL 稳定在 1.37–1.45 倍，低于厂商默认低清 LR（2.60–4.17 倍）。</figcaption></figure>
+<p><strong>代价</strong>：复用本质上是将 \((x&#x27;, y&#x27;)\) 处算出的 G/B 颜色挪到同视点邻近位置 \((x, y)\) 显示，引入了一定的空间位移（如 Fig. 4 示例中相差若干像素行）。当 \(P_w\) 增大（如从 1 增至 4）时，\(\beta\) 可进一步压到 1.08–1.22，但位移跨度随之变大，画质会逐渐退化，因此作者折中选择 \(P_w = 2\)（Sec. 8.3, Table 6, p. 20）。</p>
+<h3 id="转折-3-在线阶段通过索引表与通道重排-让-nerf-低阻力接入" data-title="转折 3：在线阶段通过索引表与通道重排，让 NeRF 低阻力接入">转折 3：在线阶段通过索引表与通道重排，让 NeRF 低阻力接入<a class="anchor no-math" href="#转折-3-在线阶段通过索引表与通道重排-让-nerf-低阻力接入" aria-label="本节链接">#</a></h3>
+<p>离线预计算完成后，屏幕参数被压缩为三张静态表：去重后的全局光线表 \(\widetilde{R}_{\text{rays}} \in \mathbb{N}^{N_{\text{rays}} \times 3}\)（排列顺序特意与全屏 \(wh\) 个 R 子像素对齐），以及 G、B 通道的索引重排表 \(I_G, I_B\)（Sec. 4, Fig. 3, p. 10; Sec. 5, p. 13）。</p>
+<figure class="paper-fig"><img src="assets/Yang-2024-DirectL/fig3_overview.png" alt="Fig. 3 DirectL 整体框架示意图" loading="lazy"><figcaption>图 3（原文 Fig. 3, p. 10）：DirectL 三阶段流程。离线端依据硬件参数和子像素复用生成光线表与 G/B 重排索引；在线端结合当前中心相机位姿执行视角无关的光线顺序渲染，最后按索引重排 G/B 通道并 reshape 输出编码图。</figcaption></figure>
+<p>可以把这一步理解为<strong>把“多视角光场编码”拆解为“通用一维光线批渲染 + 轻量级内存重排”</strong>（合理重建）。在线渲染时，只需根据当前光场中心相机位姿 \(L_0\) 与预计算光线表算出 \(N_{\text{rays}}\) 条射线的起点与方向，直接送入 Instant-NGP 或 SNeRG 等天生按单条光线求值的 NeRF 管线；输出 \(N_{\text{rays}} \times 3\) 颜色数组后，R 列原地不动，G、B 两列经一次 GPU 并行索引查找（gather）并截取前 \(wh\) 行，即可直接上屏（Sec. 4, p. 10; Sec. 6, p. 13–15）。对 NeRF 而言，这一改动几乎没有额外开销，相对 HR 获得了 6× 至 75× 的帧率提升（Table 2, p. 17）。</p>
+<h3 id="转折-4-原生-3dgs-难以直接适配稀疏子像素-被迫改道-bvh-光线追迹" data-title="转折 4：原生 3DGS 难以直接适配稀疏子像素，被迫改道 BVH 光线追迹">转折 4：原生 3DGS 难以直接适配稀疏子像素，被迫改道 BVH 光线追迹<a class="anchor no-math" href="#转折-4-原生-3dgs-难以直接适配稀疏子像素-被迫改道-bvh-光线追迹" aria-label="本节链接">#</a></h3>
+<p>当作者尝试把同一套框架推广到 2023–2024 年成为主流的 <strong>3DGS</strong> 时，遇到了架构层面的错配。3DGS 采用的是<strong>物体顺序（object-order）的瓦片光栅化（tile-based rasterization）</strong>：把全部 3D 高斯投影到单一相机平面，按 \(16 \times 16\) 瓦片切分、排序，再由线程块共享内存并行混合（Sec. 3.2, p. 10）。</p>
+<p>作者首先测试了一种最自然的改造（Table 3 中的 <code>Required Only</code>）：保留原生 3DGS 的多视角光栅化流程，只在最后的 alpha 混合阶段用掩膜跳过编码图不需要的像素。但实测发现，这种方法在 4K/8K 上仅比全量 HR 快约 32%–36%（Sec. 7, p. 15; Table 3, p. 17）。原因是每个视点被交织选中的像素稀疏却均匀散布在整幅画面中，几乎每个 \(16 \times 16\) 瓦片都会落入若干待计算像素，导致前面的高斯投影、瓦片分配与深度排序工作量完全省不下来，混合阶段的 CUDA 线程束也存在大量空转（Sec. 7, p. 15）。</p>
+<blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：原生 3DGS 的光栅化需要“同视角内大量相邻像素共享投影和瓦片排序”。现在光场编码图只需要全屏 1.37 倍的稀疏跨视点光线，且相邻光线属于不同视点——如果放弃瓦片光栅化，直接按光线顺序渲染 3DGS，需要解决哪两个核心计算问题？</p></blockquote>
+<p><strong>论文的选择</strong>：受经典体绘制与点泼溅光线驱动方法 [Mueller &amp; Yagel 1996; Hübner et al. 2006] 启发，作者放弃了瓦片光栅化，在 CUDA 上自研了一套 <strong>Ray-Order 3DGS</strong> 光线追迹管线（Sec. 7, p. 15–17）：</p>
+<ol>
+<li><p><strong>空间加速结构</strong>：为所有 3D 高斯的包围盒构建压缩 <strong>8-wide SAH BVH</strong> [Ylitie et al. 2017]，专门应对跨视点不相干光线的遍历需求（Sec. 7, Eq. 21, p. 15–16）；</p></li>
+<li><p><strong>解析求交与局部排序</strong>：沿用 Keselman &amp; Hebert [2022] 的解析公式计算光线穿过 3D 高斯时的最大概率密度点 \(t_j\)，并在每条光线对应的 CUDA 线程中维护一个容量固定的<strong>大顶堆（默认 \(c_h = 128\)）</strong>，遍历完整棵 BVH 收集最近的至多 128 个相交高斯，最后排序完成 alpha 混合（Sec. 7, Eqs. 22–23, Alg. 3, p. 16）。</p></li>
+</ol>
+<p><strong>代价与局限</strong>：这一转换打通了 3DGS 与光线顺序接口的兼容，但也引入了清晰的新代价。单视角下，纯 CUDA 软件 BVH 遍历加逐线程大顶堆的速度远慢于原版光栅化（Mip-NeRF360 单视角从 93.07 FPS 降至 12.27 FPS，Table 7, p. 21）；同时，原版 3DGS 按 2D 仿射投影光栅化训练，而推理改为 3D 射线最大概率求交，训练与推理模型存在差异，单视角 PSNR 下降约 1.74 dB（Table 7, p. 21）。作者在 Sec. 7 末尾也坦承了这一性能与精度权衡，并指出动态场景每帧重建 BVH 的困难（Sec. 7, p. 16–17）。</p>
+<hr>
+<h2 id="三-拆解承重机制" data-title="三、拆解承重机制">三、拆解承重机制<a class="anchor no-math" href="#三-拆解承重机制" aria-label="本节链接">#</a></h2>
+<p>DirectL 的运行依赖三个衔接机制：</p>
+<h3 id="机制-1-柱透镜子像素映射与局部复用索引" data-title="机制 1：柱透镜子像素映射与局部复用索引">机制 1：柱透镜子像素映射与局部复用索引<a class="anchor no-math" href="#机制-1-柱透镜子像素映射与局部复用索引" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：输入屏幕标定参数 \((\alpha, L_x, K_{\text{offset}}, N_v, w, h)\) 与区宽 \(P_w\) → 算出各子像素视点索引 → 分区扫描并用缓存 \(B_{\text{rgb}}\) 在局部搜索框内配对复用同视点通道 → 输出全局光线表 \(\widetilde{R}_{\text{rays}}\) 与通道重排索引 \(I_G, I_B\)（Sec. 3.1, Eqs. 1–3, p. 8; Sec. 5, Eqs. 11–14, p. 12–13）。</p></li>
+<li><p><strong>核心公式</strong>（Eqs. 1–3, p. 8）：</p>
+<div class="math-block">$$d_{\text{offset}} = 3y + 3x\tan(\alpha) + k - K_{\text{offset}}, \quad x_{\text{offset}} = d_{\text{offset}} \bmod L_x, \quad v = \left\lfloor N_v \cdot \frac{x_{\text{offset}}}{L_x} \right\rfloor$$</div>
+<p>以子像素宽为 1 单位，上式由行列 \((x, y)\)、通道 \(k \in \{0,1,2\}\) 和倾角 \(\alpha\) 确定像素在单个光栅节距 \(L_x\) 内的位置及归属视点 \(v\)。复用阶段在行 \([x+2,\, x+2.5N_v/L_x]\)、列 \([y - N_v/(3L_x),\, y]\) 的局部窗口内（Eq. 14, p. 13）搜寻同视点下一空槽，利用斜纹周期性限制空间偏移。</p></li>
+<li><p><strong>去掉后的影响</strong>：退回 <code>Standard</code> ROR 后 \(\beta\) 回到 3.0，NeRF 与 3DGS 帧率均约减半；3DGS 甚至全线慢于暴力 HR（Table 2–3, p. 17）。</p></li>
+</ul>
+<h3 id="机制-2-视角无关的一维光线生成与通道重排" data-title="机制 2：视角无关的一维光线生成与通道重排">机制 2：视角无关的一维光线生成与通道重排<a class="anchor no-math" href="#机制-2-视角无关的一维光线生成与通道重排" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：实时输入中心相机外参 \(L_0\) → 计算全部视点外参 \(T = R \cdot L_0\)（Eq. 17）→ 按 \(\widetilde{R}_{\text{rays}}[i]=(v_i, x_i^v, y_i^v)\) 拼装射线起点 \(\mathbf{o}_i\) 与方向 \(\mathbf{d}_i\)（Eqs. 18–20, p. 14）→ 渲染得 \(N_{\text{rays}} \times 3\) 颜色数组 → R 列保留前 \(wh\) 项，G/B 列按 \(I_G, I_B\) 并行重排成 \((h, w, 3)\)（Sec. 4 &amp; 6, p. 10, 14–15）。</p></li>
+<li><p><strong>去掉后的影响</strong>：失去“一维光线批 + 轻量重排”解耦接口，难以零改动接入 Instant-NGP、SNeRG、NeLF 等逐光线后端。</p></li>
+</ul>
+<h3 id="机制-3-面向-3dgs-的-sah-8-wide-bvh-光线求交与定长堆混合" data-title="机制 3：面向 3DGS 的 SAH 8-wide BVH 光线求交与定长堆混合">机制 3：面向 3DGS 的 SAH 8-wide BVH 光线求交与定长堆混合<a class="anchor no-math" href="#机制-3-面向-3dgs-的-sah-8-wide-bvh-光线求交与定长堆混合" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：离线对 3D 高斯包围盒建压缩 8-wide SAH BVH（Eq. 21）→ 在线每光线一线程遍历 BVH → 解析求交得最大密度深度 \(t_j\) 与不透明度 \(\alpha_j\) → 用容量 \(c_h = 128\) 的大顶堆保留最近高斯，遍历完后排序混合（Sec. 7, Eqs. 21–23, Alg. 3, p. 15–16）。</p></li>
+<li><p><strong>核心公式</strong>（Eqs. 22–23, p. 16）：</p>
+<div class="math-block">$$t_j = \frac{(\boldsymbol{\mu}_j - \mathbf{o}_i)^\top \mathbf{\Sigma}_j^{-1} \mathbf{d}_i}{\mathbf{d}_i^\top \mathbf{\Sigma}_j^{-1} \mathbf{d}_i}, \qquad \alpha_j = o_j \, G(\mathbf{o}_i + t_j \mathbf{d}_i)$$</div>
+<p>在协方差 \(\mathbf{\Sigma}_j\) 定义的马氏距离下求射线距高斯中心 \(\boldsymbol{\mu}_j\) 最近处 \(t_j\)，以峰值密度近似积分（原文 p. 16 正文将最小化二次型笔误为 maximizing，Eq. 22 闭式解无误）。</p></li>
+<li><p><strong>去掉后的影响</strong>：\(c_h\) 降至 16/32 时混合被截断，PSNR 由 25.50 dB 降至 13.48 / 21.66 dB（Table 7, p. 21）；退回 <code>Required Only</code> 光栅化则 4K/8K 慢 30%–47%（Table 3, p. 17）。</p></li>
+</ul>
+<hr>
+<h2 id="四-实验如何回答问题" data-title="四、实验如何回答问题">四、实验如何回答问题<a class="anchor no-math" href="#四-实验如何回答问题" aria-label="本节链接">#</a></h2>
+<p>论文在单卡 RTX 3090 与三台实测屏（7.9&quot; 2K 48 视点、15.6&quot; 4K 60 视点、65&quot; 8K 96 视点）上测试了 Synthetic Blender 与 Mip-NeRF360（Sec. 8.1, Table 1, p. 17–18）。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>实验问题</th><th>对照与指标</th><th>观察结果</th><th>它改变了什么理解</th><th>原文位置</th></tr></thead>
+<tbody>
+<tr><td>1. DirectL 对 NeRF 提速多大？</td><td>Instant-NGP / SNeRG 对比 LR / MR / HR / Std ROR / Ours 的 FPS</td><td>Instant-NGP 相对 HR 快 32×–75×；SNeRG 在 Mip-NeRF360 4K 提速 40.0×（0.155→6.198 FPS），Synthetic 2K 达 <strong>25.406 FPS</strong>；8K SNeRG 因 WebGL 内存受限缺测（<code>-</code>）</td><td>证实逐光线 NeRF 能近线性享受光线缩减红利，但真实场景 4K/8K 仍未达实时</td><td>Table 2, p. 17; Sec. 8.2, p. 18</td></tr>
+<tr><td>2. 光线顺序改写对 3DGS 是否高效？</td><td>3DGS 对比 LR / MR / Req-Only / HR / Std ROR / Ours 的 FPS</td><td>4K/8K 上 Ours 比 HR 快 1.88×–2.45×（Mip-NeRF360 4K 0.973、8K 0.139 FPS）；<strong>Std ROR 全部 6 组慢于 HR</strong>；2K Mip-NeRF360 上 Ours（2.685）略低于 Req-Only（2.692）</td><td>说明纯软件 BVH 光追单光线代价高，3DGS 提速主要靠子像素复用补足架构损耗</td><td>Table 3, p. 17</td></tr>
+<tr><td>3. 子像素复用与光追是否损画质？</td><td>30 人主观盲评（3D 0.4、清晰 0.3、舒适 0.3）+ 实拍对比</td><td>4K/8K 上 Ours 综合分接近 HR（NeRF 7.56/7.94 vs 7.50/7.96；3DGS 7.96/8.24 vs 7.95/8.21），实拍远清晰于 LR；2K 3DGS 中 LR 意外获最高分（8.22）</td><td>表明常规场景下主观观感接近 HR，但也说明小屏新手主观打分对细节失真分辨度有限</td><td>Table 4–5, p. 18–19; Fig. 6, p. 22</td></tr>
+<tr><td>4. \(P_w\) 与 \(c_h\) 如何权衡？</td><td>Instant-NGP 测 \(P_w \in \{1..4\}\)；3DGS 单视角（\(1600\times 1060\)）测 \(c_h\)</td><td>\(P_w=2\) 使 \(\beta\) 降至 1.37–1.45；3DGS 在 \(c_h=128\) 为 25.50 dB / 12.27 FPS，比原版光栅化（27.24 dB / 93.07 FPS）低 1.74 dB 且慢 7.58×</td><td>量化了 Ray-Order 3DGS 单视角吞吐与重建精度的双重折中</td><td>Table 6–7, p. 20–21</td></tr>
+</tbody></table></div>
+<figure class="paper-fig"><img src="assets/Yang-2024-DirectL/fig6_display_comparison.png" alt="Fig. 6 DirectL 与标准多视角范式的实拍显示效果对比" loading="lazy"><figcaption>图 4（原文 Fig. 6, p. 22）：Garden、Counter、Lego 实拍局部放大对比。LR 因上采样出现明显模糊与边缘膨胀，Ours 的纹理与边缘清晰度接近 HR。</figcaption></figure>
+<hr>
+<h2 id="五-理解校正" data-title="五、理解校正">五、理解校正<a class="anchor no-math" href="#五-理解校正" aria-label="本节链接">#</a></h2>
+<ol>
+<li><p><strong>论文最有力地证明了什么？</strong><br>
+对按光线独立求值的 NeRF（Instant-NGP / SNeRG），将柱透镜交织前移为离线光线表并结合局部子像素复用，能把光线数压至原生像素的 1.37–1.45 倍（与视点数无关），在不牺牲 HR 清晰度的前提下获得数量级提速（Table 2, p. 17; Fig. 5–6）。</p></li>
+<li><p><strong>一个重要适用边界</strong>：<br>
+Table 2–3 共 36 组测试中仅 <code>Synthetic + SNeRG + 2K</code>（25.406 FPS）达到 25 FPS，真实场景 4K/8K 均在 0.14–6.20 FPS；3DGS 在 2K 上相对 HR 仅快 37.2% / 47.0%，并未全线达到正文所述的 50%（Table 2–3, p. 17）。静态 SAH BVH 也难以直接支持动态 4D 场景的实时更新（Sec. 7, p. 17）。</p></li>
+<li><p><strong>最影响理解的证据缺口</strong>：<br>
+Table 6 对 \(P_w \in \{1..4\}\) 只测速度不测画质，正文略去了 Ours 的编码图客观误差且未做基于柱透镜光学模型的正向视点重建评测；主观评测缺方差与显著性检验且固定首张展示 HR（Appendix B, p. 29）；预计算表在 2K/4K/8K 下的显存占用及 Fig. 6 拍摄机型为 <span class="tag tag-missing">原文未给出</span>。</p></li>
+<li><p><strong>读者最容易产生的误解</strong>：<br>
+容易误以为光线顺序渲染对所有辐射场同等划算。实际上，3DGS 的高速依赖同视角瓦片相干光栅化，改为跨视点软件 BVH 光追后单视角慢 7.58×，抵消了大部分光线削减收益。</p></li>
+</ol>
+<hr>
+<h2 id="六-继续思考与技术联想" data-title="六、继续思考与技术联想">六、继续思考与技术联想<a class="anchor no-math" href="#六-继续思考与技术联想" aria-label="本节链接">#</a></h2>
+<ol>
+<li><p><strong>保留光栅化吞吐的相干亚像素 3DGS</strong> <span class="tag tag-rel">原文关系</span> <span class="tag tag-assoc">分析联想</span>：既然 DirectL 暴露了软件 BVH 光追在 3DGS 上的代价，借鉴 GPU 内存合并优化思路，在光栅化管线内按视点簇复用高斯属性并离线重排瓦片内线程映射，即可跳过无效像素并守住 43+ dB 精度（后续 <code>Sim-2026-CoherentRaster</code> 正沿此路线展开）。</p></li>
+<li><p><strong>频率与色度自适应的子像素复用</strong> <span class="tag tag-assoc">分析联想</span> <span class="tag tag-clue">待查外部线索</span>：当前全局固定 \(P_w=2\) 在高频文字或锐利色边处存在像素行错位风险；借鉴 YUV 4:2:0 色度子采样与同团队 <code>Zhang-2025-ChrominanceLuminance</code> 思路，对低梯度平滑区放宽复用窗口、对高频边缘回退一对一映射，有望兼顾速率与边缘保真度。</p></li>
+<li><p><strong>硬件光追（RT Core）加速 Ray-Order 3DGS</strong> <span class="tag tag-rel">原文关系</span> <span class="tag tag-clue">待查外部线索</span>：Alg. 3 采用纯 CUDA 软件遍历且缺乏前向早停；结合 Sec. 9.1 提及的 OptiX 硬件光追 <code>3DGRT</code> [Moenne-Loccoz et al. 2024] 与分段早停追踪，可显著缩小光线顺序 3DGS 与光栅化的单视角差距。</p></li>
+</ol>
+<hr>
+<h2 id="七-学习回收" data-title="七、学习回收">七、学习回收<a class="anchor no-math" href="#七-学习回收" aria-label="本节链接">#</a></h2>
+<h3 id="应记住的三个洞见" data-title="应记住的三个洞见">应记住的三个洞见<a class="anchor no-math" href="#应记住的三个洞见" aria-label="本节链接">#</a></h3>
+<ol>
+<li><p><strong>离线光线映射解耦视点数冗余</strong>：针对 MVR 丢弃 &gt;90% 像素的问题，离线逆推柱透镜光线表使渲染量与 \(N_v\) 解耦，NeRF 获得 6×–75× 提速。</p></li>
+<li><p><strong>子像素复用突破 \(3wh\) 光线下界</strong>：针对同像素 RGB 分属三视点导致的 3 倍冗余，利用局部混色规律复用闲置通道，将倍率压至 1.37–1.45。</p></li>
+<li><p><strong>NeRF 与 3DGS 对光线顺序范式适配分化</strong>：逐光线 NeRF 直接受益，而 3DGS 改走软件 BVH 光追引入 7.58× 单视角损耗与 1.74 dB 掉点，成为推动后续 3DGS 光场渲染分化的起点。</p></li>
+</ol>
+<h3 id="方法因果链" data-title="方法因果链">方法因果链<a class="anchor no-math" href="#方法因果链" aria-label="本节链接">#</a></h3>
+<div class="code-wrap"><pre><code class="language-text">高密度低串扰柱透镜屏（48–96 视点）面临 HR 冗余与 LR 模糊两难
+→ 离线依据硬件参数逆推光线表（ROR），消除多视点冗余，但同像素 RGB 分属三视点仍需 3wh 光线
+→ 借助局部混色规律引入子像素复用（P_w=2），将光线数压至 1.37–1.45 wh 并生成 G/B 重排索引
+→ NeRF 直接走视角无关逐光线渲染 + 重排（6×–75× 提速）；3DGS 改用 8-wide SAH BVH + 128 容量堆（4K/8K 快于 HR，但单视角慢于光栅化且掉 1.74 dB）
+→ 适用边界：真实 4K/8K 仍未实时、索引表绑定单屏且 8K 内存压力大、静态 BVH 难支动态 4D</code></pre></div>
+<h3 id="自测问题" data-title="自测问题">自测问题<a class="anchor no-math" href="#自测问题" aria-label="本节链接">#</a></h3>
+<ol>
+<li><strong>为何标准光线顺序渲染（<code>Standard</code>）仍需 \(3wh\) 条光线？DirectL 如何将其压至 \(1.37\text{--}1.45\,wh\)？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>同一物理像素的 R/G/B 水平子像素偏移 \(k\) 不同，经柱透镜映射落入三个不同视点，而单条光线天然输出完整 RGB，一对一采样会浪费 2/3 通道。DirectL 按 \(P_w=2\) 光栅单元分区缓存同视点闲置通道，在局部搜索框内供邻近 G/B 槽位复用，从而将光线数再减半。</p></div></details></li>
+<li><strong>为何原生 3DGS 加掩膜跳过无关像素（<code>Required Only</code>）在 4K/8K 提速有限？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>每个视点所需像素稀疏但全屏均匀分布，几乎每个 \(16 \times 16\) 瓦片均非空，导致全视点投影、瓦片分配与深度排序均无法跳过，且线程块内空转严重，仅比 HR 快 32%–36%。</p></div></details></li>
+<li><strong>为何关闭复用时 Ray-Order 3DGS 全线慢于暴力 HR，且单视角 PSNR 低 1.74 dB？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>纯 CUDA 软件遍历 BVH 叠加每线程 128 容量大顶堆且缺乏前向早停，使单视角比光栅化慢 7.58×，光线倍率 3.0 时抵消了多视点削减红利；同时训练用 2D 仿射光栅化、推理改 3D 射线最大概率求交加堆截断，引起 1.74 dB 精度偏差。</p></div></details></li>
+</ol>
+<h3 id="原文速查" data-title="原文速查">原文速查<a class="anchor no-math" href="#原文速查" aria-label="本节链接">#</a></h3>
+<details><summary>展开原文关键参数、图表与未给出信息速查</summary><div class="details-body"><ul>
+<li><p><strong>实验硬件</strong>：Xeon Silver 4110 + RTX 3090（Sec. 8.1, p. 18）</p></li>
+<li><p><strong>三屏参数（Table 1, p. 17; App. A, p. 29）</strong>：7.9&quot; 2K（\(1536\times 2048\)，48 视点，\(40^\circ\)，\(L_x=6.2221\)，\(\alpha=10.8232^\circ\)）；15.6&quot; 4K（\(3840\times 2160\)，60 视点，\(53^\circ\)，\(L_x=5.3344\)，\(\alpha=6.8526^\circ\)）；65&quot; 8K（\(7680\times 4320\)，96 视点，\(80^\circ\)，\(L_x=9.3597\)，\(\alpha=8.6517^\circ\)，串扰 1.25%）</p></li>
+<li><p><strong>主速度表（Table 2–3, p. 17）</strong>：Instant-NGP（Syn/Mip 2K/4K/8K）Ours <code>18.519/6.803/1.553</code> &amp; <code>1.802/0.942/0.227 FPS</code>；SNeRG Ours <code>25.406/8.402/-</code> &amp; <code>16.927/6.198/- FPS</code>；3DGS Ours <code>4.574/1.852/0.289</code> &amp; <code>2.685/0.973/0.139 FPS</code>（HR 为 <code>3.112/0.974/0.118</code> &amp; <code>1.957/0.518/0.071</code>）</p></li>
+<li><p><strong>消融与图表</strong>：<code>Table 6 (p. 20)</code> \(P_w=2\) 得 \(\beta=1.4467/1.3694/1.3708\)；<code>Table 7 (p. 21)</code> \(c_h=128\) 为 25.50 dB / 12.27 FPS（原版 27.24 dB / 93.07 FPS）；<code>Fig. 3 (p. 10)</code> 架构；<code>Fig. 4 (p. 11)</code> 子像素复用；<code>Fig. 5 (p. 19)</code> 像素倍率；<code>Fig. 6 (p. 22)</code> 实拍对比；<code>Fig. 7–8 (p. 23)</code> 3DGS 对比与应用</p></li>
+<li><p><strong>原文未给出信息</strong>：预计算表精确显存占用、\(P_w\) 消融对应画质、主观评分方差与显著性检验、<code>Fig. 6</code> 拍摄屏型号与后端、4D 展示帧率与 BVH 重建耗时 <span class="tag tag-missing">原文未给出</span>。</p></li>
+</ul></div></details>
+  </article>
+</main>
+<aside class="toc-col"><div class="toc-title">本页目录</div><nav id="toc"></nav></aside>
+</div>
+<button class="to-top" id="toTop" title="回到顶部">↑</button>
+<div class="lightbox" id="lightbox" aria-hidden="true">
+  <div><img id="lightboxImg" alt=""><div class="lightbox-cap" id="lightboxCap"></div></div>
+</div>
+<script src="vendor/mermaid.min.js"></script>
+<script>
+const NAV_SECTIONS = [{"title": "研究求解 (5)", "collapsible": false, "items": [{"file": "paper_Sang-2018-WavefrontRecomposing.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sang 2018 · WavefrontRecomposing", "search": "Sang-2018-WavefrontRecomposing Sang 2018 · WavefrontRecomposing Interactive floating full-parallax digital three-dimensional light-field display based on wavefront recomposing 研究求解 Optics Express light-field-display wavefront-recomposing hfs compound-lens"}, {"file": "paper_Zhang-2025-ChrominanceLuminance.html", "badge": "研究", "badgeClass": "badge-research", "label": "Zhang 2025 · ChrominanceLuminance", "search": "Zhang-2025-ChrominanceLuminance Zhang 2025 · ChrominanceLuminance High-fidelity light-field display with enhanced information utilization by modulating chrominance and luminance separately 研究求解 Light: Science & Applications light-field-display chrominance-luminance perception-optics"}, {"file": "paper_Yang-2024-DirectL.html", "badge": "研究", "badgeClass": "badge-research", "label": "Yang 2024 · DirectL", "search": "Yang-2024-DirectL Yang 2024 · DirectL DirectL: Efficient Radiance Fields Rendering for 3D Light Field Displays 研究求解 ACM TOG radiance-fields light-field-rendering ray-order-rendering"}, {"file": "paper_Sim-2026-CoherentRaster.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sim 2026 · CoherentRaster", "search": "Sim-2026-CoherentRaster Sim 2026 · CoherentRaster CoherentRaster: Efficient 3D Gaussian Splatting for Light Field Displays 研究求解 SIGGRAPH 3dgs light-field-rendering subpixel-rasterization"}, {"file": "paper_Kim-2026-G2LF.html", "badge": "研究", "badgeClass": "badge-research", "label": "Kim 2026 · G2LF", "search": "Kim-2026-G2LF Kim 2026 · G2LF Real-time 3D Visualization of Radiance Fields on Light Field Displays 研究求解 PACMCGIT 3dgs light-field-rendering mpi-display-agnostic 4d-dynamic"}]}, {"title": "综述与专著 (1)", "collapsible": false, "items": [{"file": "paper_Sang-nd-3DDisplayMonograph.html", "badge": "专著", "badgeClass": "badge-survey", "label": "Sang · 3DDisplayMonograph", "search": "Sang-nd-3DDisplayMonograph Sang · 3DDisplayMonograph 3D显示技术（北邮光场与3D显示专著书稿，607页） 综述与专著 Monograph Manuscript light-field-display monograph optics-reference"}]}, {"title": "工程实践 (4)", "collapsible": false, "items": [{"file": "paper_Ji-2025-TextDrivenLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · TextDrivenLightField", "search": "Ji-2025-TextDrivenLightField Ji 2025 · TextDrivenLightField Text-driven light-field content editing for 3D light-field display based on Gaussian splatting 工程实践 Optics Express 3dgs text-editing light-field-display"}, {"file": "paper_Ji-2025-SingleImageHybridDiffusion.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · SingleImageHybridDiffusion", "search": "Ji-2025-SingleImageHybridDiffusion Ji 2025 · SingleImageHybridDiffusion Light-field image generation with a single image based on hybrid diffusion priors for 3D light-field displays 工程实践 Optics Express 3dgs single-image-generation diffusion-priors"}, {"file": "paper_Du-2026-AntialiasedMedicalLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Du 2026 · AntialiasedMedicalLightField", "search": "Du-2026-AntialiasedMedicalLightField Du 2026 · AntialiasedMedicalLightField High-quality medical content rendering for glasses-free 3D light-field interactive display based on anti-aliased 3DGS 工程实践 Optics Express 3dgs medical-3d anti-aliasing"}, {"file": "paper_Shi-2025-EditableFOVLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Shi 2025 · EditableFOVLightField", "search": "Shi-2025-EditableFOVLightField Shi 2025 · EditableFOVLightField Single-View Encoding of 3D Light Field Based on Editable Field of View Gaussian Splatting 工程实践 Photonics 3dgs splatter-image light-field-rendering"}]}];
+const CURRENT_FILE = "paper_Yang-2024-DirectL.html";
+(function () {
+  const nav = document.getElementById('reportNav');
+  NAV_SECTIONS.forEach(function (sec) {
+    if (!sec.items || !sec.items.length) return;
+    const wrap = document.createElement('div');
+    const hasActive = sec.items.some(function (it) { return it.file === CURRENT_FILE; });
+    const collapsed = sec.collapsible && sec.defaultCollapsed && !hasActive;
+    wrap.className = 'nav-section' + (collapsed ? ' collapsed' : '');
+    const headerCls = sec.collapsible ? 'nav-group nav-group-toggle' : 'nav-group';
+    const itemsHtml = sec.items.map(function (it) {
+      const badgeCls = it.badgeClass ? ('badge ' + it.badgeClass) : 'badge';
+      return '<a class="nav-item' + (it.file === CURRENT_FILE ? ' active' : '') + '" href="' + it.file + '" data-search="' +
+        (it.search || (it.label + ' ' + it.badge)).toLowerCase().replace(/"/g, '&quot;') + '">' +
+        '<span class="' + badgeCls + '">' + it.badge + '</span><span>' + it.label + '</span></a>';
+    }).join('');
+    wrap.innerHTML = '<div class="' + headerCls + '">' + sec.title + '</div><div class="nav-items">' + itemsHtml + '</div>';
+    if (sec.collapsible) {
+      wrap.querySelector('.nav-group-toggle').addEventListener('click', function () {
+        wrap.classList.toggle('collapsed');
+      });
+    }
+    nav.appendChild(wrap);
+  });
+
+  document.getElementById('navFilter').addEventListener('input', function (e) {
+    const q = e.target.value.trim().toLowerCase();
+    nav.querySelectorAll('.nav-section').forEach(function (sec) {
+      let visible = false;
+      sec.querySelectorAll('.nav-item').forEach(function (a) {
+        const match = !q || (a.dataset.search || a.textContent.toLowerCase()).indexOf(q) >= 0;
+        a.style.display = match ? '' : 'none';
+        if (match) visible = true;
+      });
+      sec.style.display = visible ? '' : 'none';
+      if (q && visible) sec.classList.remove('collapsed');
+    });
+  });
+
+  // 目录生成与滚动高亮
+  const toc = document.getElementById('toc');
+  const heads = Array.prototype.slice.call(document.querySelectorAll('article h2[id], article h3[id]'));
+  heads.forEach(function (h) {
+    const a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = (h.dataset.title || h.textContent).replace(/\s+/g, ' ').trim();
+    a.className = 'lvl-' + h.tagName.charAt(1); a.dataset.id = h.id;
+    toc.appendChild(a);
+  });
+  if (heads.length) {
+    const first = toc.querySelector('a'); if (first) first.classList.add('active');
+  }
+  const progress = document.getElementById('progress');
+  const toTop = document.getElementById('toTop');
+  let ticking = false;
+  function updateScroll() {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    progress.style.width = (max > 0 ? Math.min(100, window.scrollY / max * 100) : 0) + '%';
+    toTop.classList.toggle('show', window.scrollY > 400);
+    let active = heads[0];
+    for (let i = 0; i < heads.length; i++) {
+      if (heads[i].getBoundingClientRect().top <= 130) active = heads[i];
+    }
+    if (active) toc.querySelectorAll('a').forEach(function (a) {
+      a.classList.toggle('active', a.dataset.id === active.id);
+    });
+    ticking = false;
+  }
+  window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(updateScroll); } });
+  updateScroll();
+  toTop.onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); };
+
+  // 专注阅读 / 纸张底色 / 字号调节
+  const focusBtn = document.getElementById('focusBtn');
+  const themeBtn = document.getElementById('themeBtn');
+  function applyFocus(on) {
+    document.body.classList.toggle('focus-mode', on);
+    focusBtn.classList.toggle('active', on);
+    focusBtn.textContent = on ? '退出专注' : '专注模式';
+    try { localStorage.setItem('lr_focus', on ? '1' : '0'); } catch (_) {}
+  }
+  function applyTheme(paper) {
+    document.documentElement.setAttribute('data-theme', paper ? 'paper' : 'light');
+    themeBtn.classList.toggle('active', paper);
+    themeBtn.textContent = paper ? '明亮底色' : '纸张底色';
+    try { localStorage.setItem('lr_theme', paper ? 'paper' : 'light'); } catch (_) {}
+  }
+  let fontSize = 15.8;
+  try {
+    if (localStorage.getItem('lr_focus') === '1') applyFocus(true);
+    if (localStorage.getItem('lr_theme') === 'paper') applyTheme(true);
+    const savedSize = parseFloat(localStorage.getItem('lr_font'));
+    if (savedSize >= 13 && savedSize <= 20) { fontSize = savedSize; document.documentElement.style.setProperty('--font-size', fontSize + 'px'); }
+  } catch (_) {}
+  focusBtn.onclick = function () { applyFocus(!document.body.classList.contains('focus-mode')); };
+  themeBtn.onclick = function () { applyTheme(document.documentElement.getAttribute('data-theme') !== 'paper'); };
+  document.getElementById('fontDown').onclick = function () {
+    fontSize = Math.max(13.5, +(fontSize - 0.8).toFixed(1));
+    document.documentElement.style.setProperty('--font-size', fontSize + 'px');
+    try { localStorage.setItem('lr_font', String(fontSize)); } catch (_) {}
+  };
+  document.getElementById('fontUp').onclick = function () {
+    fontSize = Math.min(19.5, +(fontSize + 0.8).toFixed(1));
+    document.documentElement.style.setProperty('--font-size', fontSize + 'px');
+    try { localStorage.setItem('lr_font', String(fontSize)); } catch (_) {}
+  };
+
+  // 原图灯箱放大
+  const lightbox = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lightboxImg');
+  const lbCap = document.getElementById('lightboxCap');
+  document.querySelectorAll('figure.paper-fig img').forEach(function (img) {
+    img.addEventListener('click', function () {
+      lbImg.src = img.src; lbImg.alt = img.alt || '';
+      const fig = img.closest('figure');
+      const cap = fig ? fig.querySelector('figcaption') : null;
+      lbCap.textContent = cap ? cap.textContent : (img.alt || '');
+      lightbox.classList.add('open');
+      lightbox.setAttribute('aria-hidden', 'false');
+    });
+  });
+  function closeLightbox() { lightbox.classList.remove('open'); lightbox.setAttribute('aria-hidden', 'true'); }
+  lightbox.addEventListener('click', closeLightbox);
+
+  // 移动端抽屉与快捷键
+  const sidebar = document.getElementById('sidebar'), scrim = document.getElementById('scrim');
+  function closeNav() { sidebar.classList.remove('open'); scrim.classList.remove('show'); }
+  document.getElementById('menuBtn').onclick = function () {
+    sidebar.classList.toggle('open'); scrim.classList.toggle('show', sidebar.classList.contains('open'));
+  };
+  scrim.onclick = closeNav;
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeNav(); closeLightbox(); }
+    if ((e.key === 'f' || e.key === 'F') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
+      applyFocus(!document.body.classList.contains('focus-mode'));
+    }
+  });
+
+  // 首页体裁筛选标签
+  document.querySelectorAll('.type-tab').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.type-tab').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      const t = btn.dataset.type;
+      document.querySelectorAll('.paper-card').forEach(function (card) {
+        card.style.display = (t === 'all' || card.dataset.type === t) ? '' : 'none';
+      });
+    });
+  });
+
+  if (window.mermaid) {
+    try {
+      mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'loose',
+        flowchart: { htmlLabels: true, useMaxWidth: true, curve: 'basis' },
+        themeVariables: { fontSize: '14px', primaryColor: '#eef3ff', primaryBorderColor: '#2f5fd6', lineColor: '#7b879b' } });
+      mermaid.init(undefined, document.querySelectorAll('.mermaid'));
+    } catch (err) { console.warn('Mermaid render failed:', err); }
+  }
+})();
+</script>
+</body>
+</html>
