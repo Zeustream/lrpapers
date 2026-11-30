@@ -432,48 +432,131 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
     </div>
   </div>
   <article>
-<div class="kicker"><span class="kicker-code research">研究求解</span><span>Song-2025-EYE3</span><span class="kicker-dot"></span><span>加入于 2026-11-30</span><span class="kicker-dot"></span><span>约 3 分钟阅读</span></div>
+<div class="kicker"><span class="kicker-code research">研究求解</span><span>Song-2025-EYE3</span><span class="kicker-dot"></span><span>加入于 2026-11-30</span><span class="kicker-dot"></span><span>约 11 分钟阅读</span></div>
 <h1 id="eye³-turn-anything-into-naked-eye-3d-学习型精读" data-title="EYE³: Turn Anything into Naked-eye 3D：学习型精读">EYE³: Turn Anything into Naked-eye 3D：学习型精读<a class="anchor no-math" href="#eye³-turn-anything-into-naked-eye-3d-学习型精读" aria-label="本节链接">#</a></h1>
 <blockquote class="meta" data-label="文献信息"><p><strong>稳定 ID</strong>：<code>Song-2025-EYE3</code><br>
 <strong>文献体裁</strong>：<code>研究求解型 (research)</code><br>
-<strong>作者 / 机构 / 载体 / 年份</strong>：Yingde Song、Zongyuan Yang、Baolin Liu、Yongping Xiong、Sai Chen、Lan Yi、Zhaohe Zhang、Xunbo Yu / 北京邮电大学 / <em>ICCV</em>, 2025<br>
+<strong>作者 / 机构 / 载体 / 年份</strong>：Yingde Song（共一）, Zongyuan Yang（共一）, Baolin Liu（共一）, Yongping Xiong（通讯）, Sai Chen（共一）, Lan Yi, Zhaohe Zhang, Xunbo Yu（于迅博，通讯）（北京邮电大学） / <em>ICCV</em> 2025（CVF Open Access, pp. 27862–27871）<br>
 <strong>源文件</strong>：<span class="pdf-link" title="原 PDF 仅保存在本地，不随在线笔记公开">原 PDF 仅本地保存</span><br>
-<strong>阅读目的</strong>：研究从单张图、视频或文本到裸眼光场屏内容的完整接口，以及生成视图必须满足哪些显示约束。<br>
-<strong>证据说明</strong>：页码指 PDF 页码；研究启发单独标出。</p></blockquote>
+<strong>阅读目的</strong>：理解裸眼 3D 光场屏如何突破“2D 内容无法直接上屏”的瓶颈，剖析点云离轴投影与掩码引导视频扩散补全的协同机制，以及该路线在相机几何控制、多视角一致性与计算代价上的真实边界。<br>
+<strong>证据说明</strong>：正文页码锚定 PDF 页码（p. 1–10，对应论文页码 27862–27871）；“合理重建”和“分析联想”均作标示，不等同于作者原话。</p></blockquote>
 <hr>
-<h2 id="核心问题与结论" data-title="核心问题与结论">核心问题与结论<a class="anchor no-math" href="#核心问题与结论" aria-label="本节链接">#</a></h2>
-<p>光场屏需要一组与物理出射方向对应的视图。普通单张图或视频只有一个拍摄方向，直接复制到各视点没有双目视差；分别生成各视点又可能造成物体形状和纹理跳变。EYE³ 给出“深度估计 → 点云投影 → 遮挡区域生成补全 → 屏幕交织”的整条管线（Fig. 2，PDF p. 3）。它是<strong>显示约束驱动的内容生成</strong>，直接贴近“世界模型输出如何接入 3D 显示”这个研究问题。</p>
-<figure class="paper-fig"><img decoding="async" src="assets/Song-2025-EYE3/fig2_pipeline.png" alt="EYE³ 整体管线" loading="lazy"><figcaption>图 1（原文 Fig. 2，PDF p. 3）：输入图片或视频经深度估计成为点云；离轴投影产生视图与遮挡掩码；视频扩散模型补全后交织成光场屏输入。</figcaption></figure>
-<h2 id="方法拆解" data-title="方法拆解">方法拆解<a class="anchor no-math" href="#方法拆解" aria-label="本节链接">#</a></h2>
-<ol>
-<li><p><strong>构造可投影的几何</strong>：图片使用 Depth Anything V2，视频使用 DepthCrafter 估计深度；像素经相机反投影成为彩色点云（Sec. 3.1，PDF p. 4）。这一步提供初始视差和几何锚点。</p></li>
-<li><p><strong>按显示器要求布置相机</strong>：作者使用离轴投影生成多个视点。离轴相机的中心与视线安排需要对应光场屏的光学几何，不能只让常规视频生成模型随意转动镜头（Sec. 3.2，PDF p. 4）。</p></li>
-<li><p><strong>修复新视角露出的空洞</strong>：点云投影同时输出图像和遮挡掩码。作者对视频扩散模型 AnimateDiff V3 做带掩码条件的微调，让模型在多视图序列中补齐原图看不到的区域（Sec. 3.3，PDF p. 5）。扩散模型处理的是缺失外观；初始几何仍由深度与投影决定。</p></li>
-<li><p><strong>合成设备图像</strong>：补全后的多视点图按 DirectL 的光场交织方式映射到屏幕子像素（Sec. 3.4，PDF p. 5）。最终输出既要满足视点之间的内容一致，也要满足显示设备的视点排列。</p></li>
-</ol>
-<p>本文的中间表示是<strong>点云和多视点图</strong>，主流程并未训练场景 3DGS。它说明“生成内容 → 裸眼显示”可以通过显式几何加多视图生成完成，也为今后替换成 3DGS 或世界模型留下接口。</p>
-<h2 id="实验与实际代价" data-title="实验与实际代价">实验与实际代价<a class="anchor no-math" href="#实验与实际代价" aria-label="本节链接">#</a></h2>
-<p>作者在 Blender 构造的室内、室外场景评估新视角图像，在真实图像、文本图、绘画和游戏图像上评估视图一致性，并用真实光场屏做 30 人主观研究（Sec. 4，PDF p. 6–8）。示例对比显示，独立视角生成容易使物体局部形状、人物肢体和遮挡边缘发生变化；点云投影加条件补全更能固定场景结构（Fig. 5，PDF p. 6）。</p>
-<figure class="paper-fig"><img decoding="async" src="assets/Song-2025-EYE3/fig5_comparison.png" alt="EYE³ 与新视角方法的结果对比" loading="lazy"><figcaption>图 2（原文 Fig. 5，PDF p. 6）：不同内容类别的多视角结果；观察人物轮廓、遮挡边界及各视角细节是否连续。</figcaption></figure>
+<h2 id="一-进入问题现场" data-title="一、进入问题现场">一、进入问题现场<a class="anchor no-math" href="#一-进入问题现场" aria-label="本节链接">#</a></h2>
+<p>裸眼 3D 光场显示器（Light Field Display, LFD）通过在液晶面板前方贴合柱透镜光栅，将多视角图像按空间角度折射到人眼，提供无需佩戴头显的自然立体深度与视差（Sec. 1, p. 1）。尽管硬件端已经支持较大的视场角和数十个密集视点，但<strong>高质量 3D 显示内容的稀缺</strong>始终是制约光场屏普及的核心瓶颈（Sec. 1, p. 1–2; Sec. 2.1, p. 2）。此前同团队的 <code>DirectL</code> [34] 等工作解决了将 NeRF 或 3DGS 等已有 3D 资产高效渲染上屏的问题，但现实中绝大多数存量与日常生产的数字内容仍然是单一视角的 2D 文本生图、照片、绘画或视频（Sec. 2.1, p. 2）。</p>
+<p>若想把任意单个 2D 资源直接转化为光场屏可用的多视点编码图，当时最自然的两条思路在硬件光学要求面前均会失效：</p>
+<ul>
+<li><p><strong>直接用新视角合成（NVS）或相机控制视频扩散模型生成多视角</strong>：例如 Zero-1-to-3 [16]、ZeroNVS [22]、SV3D [27] 或基于 Plücker 坐标的 CameraCtrl [10]。它们大多在单物体环绕（如 Objaverse）或常规轴上透视视频数据上训练，面临三重错配：其一，光场屏要求严格的<strong>离轴透视（off-axis perspective）</strong>相机阵列，而视频扩散模型的训练数据中几乎不含离轴透视样本，难以直接生成；其二，常规相机控制只能近似维持相对位姿，在光场屏所需的窄视场、密集排布视点下容易出现绝对位姿漂移、左右翻转或转角不足（Sec. 2.2, p. 3; Sec. 3.2, p. 4; Sec. 4.2, p. 7）；其三，多视点间微小的几何抖动在交织上屏后会立刻引发重影、眩晕与视觉疲劳（Sec. 1, p. 2; Sec. 4.1, p. 6–7）。</p></li>
+<li><p><strong>用单目深度转网格再做 3D 补全（如 3D-Photo-Inpainting [24]）</strong>：显式 3D 网格虽然能锁定视角几何，但将深度图直接构网会在深度不连续处产生难以彻底切断的<strong>网格粘连（mesh adhesion）</strong>，且传统网格纹理与几何补全质量偏低、多平面结构导致在光场屏上出屏/入屏立体感较弱（Sec. 3, p. 3; Sec. 4.2, p. 7）。</p></li>
+</ul>
+<p>仅靠扩大视频扩散模型的参数规模或增加常规视角训练数据，无法绕开“离轴相机内参变化”与“密集视点亚像素级几何对齐”这两道硬约束。因此，必须将<strong>严格服从光学几何的视角变换</strong>与<strong>生成式外观补全</strong>解耦。</p>
+<hr>
+<h2 id="二-跟随思路演化" data-title="二、跟随思路演化">二、跟随思路演化<a class="anchor no-math" href="#二-跟随思路演化" aria-label="本节链接">#</a></h2>
+<p>EYE³ 的核心求解路径沿着“显式点云替代网格 → 离轴透视对齐屏幕焦平面 → 掩码引导视频扩散定点补洞”三步推进（Fig. 2, p. 3）。</p>
+<figure class="paper-fig"><img decoding="async" src="assets/Song-2025-EYE3/fig2_pipeline.png" alt="Fig. 2 EYE³ 整体管线" loading="lazy"><figcaption>图 1（原文 Fig. 2, p. 3）：EYE³ 三阶段流程。任意文本（先经 Stable Diffusion 生成图）、单张图像或视频帧经深度估计与反投影转为彩色点云；再按光场屏光学参数做离轴投影渲染，输出多视角图与空洞掩码；最后由带掩码与 IP-Adapter 条件的微调视频扩散模型补全遮挡区，经光场交织输出上屏。</figcaption></figure>
+<h3 id="转折-1-用离散点云替代连续网格作为显式几何锚点" data-title="转折 1：用离散点云替代连续网格作为显式几何锚点">转折 1：用离散点云替代连续网格作为显式几何锚点<a class="anchor no-math" href="#转折-1-用离散点云替代连续网格作为显式几何锚点" aria-label="本节链接">#</a></h3>
+<p>面对 3D-Photo-Inpainting [24] 的网格粘连问题，作者首先用<strong>单目深度估计 + 彩色点云反投影</strong>建立显式 3D 表示：静态图像用 Depth Anything V2 [33]，视频序列用时序一致的 DepthCrafter [12]，并将像素按归一化深度反投影到三维空间（Sec. 3.1, Eqs. 1–3, p. 3–4）。</p>
+<ul>
+<li><p><strong>为什么有效</strong>：点云天然是<strong>离散的</strong>，前景与背景在深度跳变处不会像三角网格那样被边拉扯粘连（Sec. 3, p. 3）。同时，商用光场屏的观看视场角通常小于 \(90^\circ\)，不需要重建物体背面或极端大角度视角，只需补全小角度视差露出的遮挡边界（Sec. 3, p. 3）。点云投影在保证已知区域严格 3D 一致的同时，还能干净地输出哪些像素属于遮挡空洞（mask）。</p></li>
+<li><p><strong>代价</strong>：单目深度估计给出的是相对深度而非真实物理尺度，需要引入归一化深度上限 \(Z_{\max}\) 来控制光场屏上的出屏/入屏景深（作者通过实验给出经验系数 \(6.2 \times\) 度量景深，Sec. 3.1, p. 4）；而且一旦上游深度估错，几何误差会直接固化到全部视点中（Sec. 5.1, p. 8）。</p></li>
+</ul>
+<h3 id="转折-2-显式执行离轴透视渲染-绕开视频模型缺乏离轴先验的短板" data-title="转折 2：显式执行离轴透视渲染，绕开视频模型缺乏离轴先验的短板">转折 2：显式执行离轴透视渲染，绕开视频模型缺乏离轴先验的短板<a class="anchor no-math" href="#转折-2-显式执行离轴透视渲染-绕开视频模型缺乏离轴先验的短板" aria-label="本节链接">#</a></h3>
+<p>有了点云后，如何布置虚拟相机阵列？常规多视角生成习惯让相机绕物体做圆弧旋转（光轴汇聚于一点，即 toe-in 轴上透视），但这会在双目视图间引入梯形畸变与垂直视差，不符合柱透镜光场屏的光学成像规律。</p>
+<p><strong>论文的选择</strong>：在点云渲染阶段直接按光场屏光学模型执行<strong>离轴透视渲染（Off-axis Perspective Rendering）</strong>（Sec. 3.2, Fig. 3, Eqs. 4–6, p. 4）。所有等焦距相机沿同一水平直线平移，光轴保持平行，同时按视角 \(\theta\) 线性平移各相机内参的主点横坐标 \(C_x\)，使所有相机视锥恰好在空间中的同一<strong>焦平面（Focal Plane）</strong>上重合对齐。</p>
+<figure class="paper-fig"><img decoding="async" src="assets/Song-2025-EYE3/fig3_offaxis.png" alt="Fig. 3 离轴透视相机几何示意图" loading="lazy"><figcaption>图 2（原文 Fig. 3, p. 4）：离轴透视几何。所有等焦距相机排布在同一水平线上，通过偏移主点横坐标使视锥在共同焦平面处重合；焦平面之后的内容呈现在屏幕后方，焦平面之前的内容投影到屏幕前方。</figcaption></figure>
+<p>可以把这一步理解为<strong>把“硬件光学几何约束”完全消化在确定性图形渲染阶段，让后续的生成模型不必从零学习离轴相机投影</strong>（合理重建）。这与经典图形学立体渲染中的不对称视锥（asymmetric frustum）和光场相机的移轴采集高度一致 <span class="tag tag-assoc">分析联想</span>。</p>
+<blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：经过点云离轴投影后，我们已经拿到了 40 个严格满足光场屏几何的视图，以及遮挡处留下的窄条状空洞。如果直接把这些带空洞的多视角图喂给现成的视频补全/新视角扩散模型（如 ViewCrafter [37]）去重绘补洞，可能会出什么问题？</p></blockquote>
+<h3 id="转折-3-引入显式掩码引导与边缘膨胀模拟数据-防止扩散模型-重绘完好区" data-title="转折 3：引入显式掩码引导与边缘膨胀模拟数据，防止扩散模型“重绘完好区”">转折 3：引入显式掩码引导与边缘膨胀模拟数据，防止扩散模型“重绘完好区”<a class="anchor no-math" href="#转折-3-引入显式掩码引导与边缘膨胀模拟数据-防止扩散模型-重绘完好区" aria-label="本节链接">#</a></h3>
+<p>作者发现，若直接用无掩码引导的视频扩散模型（如 ViewCrafter [37]）对点云渲染图做全图去噪补全，模型会不可控地<strong>重绘原本完好且几何一致的非空洞区域</strong>——尤其是在暗部区域，这会直接破坏点云辛苦锁定的跨视角一致性，导致物体局部漂移与畸变，甚至使定量 PSNR/SSIM 比“完全不补全”还要低（Sec. 3.3, p. 5; Sec. 4.2, p. 7; Table 3, p. 8）。</p>
+<p><strong>论文的选择</strong>：以开源视频扩散模型 <strong>AnimateDiff V3 [9]</strong> 为底座，在去噪 U-Net 的通道输入中显式拼接点云渲染图的 VAE 潜特征、噪声以及<strong>空洞掩码 \(M\)</strong>，并辅以 <strong>IP-Adapter [36]</strong> 注入参考图语义，学习掩码条件分布 \(x \sim p_\theta(x \mid R, M)\)（Sec. 3.3, Fig. 2, p. 3–5）。</p>
+<blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：要在真实多视角视频上微调这个带掩码的去噪 U-Net，最缺的是“真实场景点云离轴渲染空洞 + 对应真值多视角视频”的配对训练数据。如果不靠海量三维扫描重建，你会怎么在普通视频数据集（如 RealEstate10K）上低成本构造出分布近似的空洞掩码？</p></blockquote>
+<p><strong>论文的巧妙近似</strong>：作者观察到，点云离轴投影产生的遮挡空洞几乎都呈细条状分布在<strong>图像内容边缘</strong>附近；因此只需对 RealEstate10K [39] 视频帧做<strong>边缘检测 + 形态学膨胀（edge detection + dilation）</strong>，即可低成本模拟出与真实点云空洞分布高度相似的训练掩码，并在 8 张 A800 GPU 上完成微调（Sec. 3.3, p. 5）。</p>
+<p><strong>代价</strong>：虽然掩码约束保住了已知区域的一致性（且作者在视频转 3D 时采用逐帧独立处理，依靠点云和掩码维持跨帧视觉稳定，Sec. 3.3, p. 5），但这种逐帧独立扩散并没有显式的时间跨帧补全一致性模块，且多步去噪带来较高的推理耗时（Sec. 5.1, p. 8）。</p>
+<hr>
+<h2 id="三-拆解承重机制" data-title="三、拆解承重机制">三、拆解承重机制<a class="anchor no-math" href="#三-拆解承重机制" aria-label="本节链接">#</a></h2>
+<p>EYE³ 的端到端运行依赖三个核心机制的衔接：</p>
+<h3 id="机制-1-归一化深度反投影点云构造" data-title="机制 1：归一化深度反投影点云构造">机制 1：归一化深度反投影点云构造<a class="anchor no-math" href="#机制-1-归一化深度反投影点云构造" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：输入单图 / 文本生图 / 视频帧 → 估计相对深度 \(z\)（图像用 Depth Anything V2，视频用 DepthCrafter）→ 结合近平面 \(Z_{\text{near}}\)、归一化深度跨度 \(Z_{\max}\) 与假定焦距 \((f_x, f_y)\) 反投影为彩色点云 \((point_x, point_y, point_z)\)（Sec. 3.1, Eqs. 1–3, p. 3–4）。</p></li>
+<li><p><strong>核心公式</strong>（Eqs. 1–3, p. 3）：</p>
+<div class="math-block">$$point_z = \frac{z \times Z_{\max}}{\max(Z_{\text{all}})} + Z_{\text{near}}, \qquad point_x = \frac{(W - 2u) \cdot point_z}{2 f_x}, \qquad point_y = \frac{(H - 2v) \cdot point_z}{2 f_y}$$</div>
+<p>物理意义上，式 (1) 将相对深度线性映射到屏幕可安全承载的出屏/入屏深度区间（\(Z_{\max}\) 越大，立体纵深越强，经验值为 \(6.2 \times\) 度量景深）；式 (2)–(3) 以图像中心为主点执行逆透视投影，作者指出无需真实焦距，只要与后续离轴渲染焦距一致即可（Sec. 3.1, p. 3–4）。</p></li>
+<li><p><strong>去掉后的影响</strong>：失去显式几何锚点，退化为纯 2D/视频扩散的隐式相机控制（类似 CameraCtrl / SV3D），室内 PSNR 从 22.40 dB 降至 16.24–17.46 dB（Table 1, p. 7）。</p></li>
+</ul>
+<h3 id="机制-2-主点偏移驱动的离轴透视投影" data-title="机制 2：主点偏移驱动的离轴透视投影">机制 2：主点偏移驱动的离轴透视投影<a class="anchor no-math" href="#机制-2-主点偏移驱动的离轴透视投影" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：给定彩色点云、水平视场角 \(FOV_x\)、相机线到点云中心距离 \(d\) 与目标视点偏角 \(\theta\) → 沿 \(x\) 轴平移相机外参 \(T\) 并同步修正内参主点 \(C_x\) → 渲染出 40 个离轴视点图 \(R\) 及对应遮挡空洞掩码 \(M\)（Sec. 3.2, Eqs. 4–6, p. 4; Sec. 4.1, p. 6）。</p></li>
+<li><p><strong>核心公式</strong>（Eqs. 4–6, p. 4）：</p>
+<div class="math-block">$$C_x = \left(1 + \frac{\tan(\theta)}{\tan(FOV_x / 2)}\right) \times \frac{W}{2}, \qquad T \leftarrow T + \begin{bmatrix} d \tan(\theta) \\ 0 \\ 0 \end{bmatrix}, \qquad FOV_x = 2 \arctan\left(\frac{W}{2 f_x}\right)$$</div>
+<p>当相机沿基线水平移动 \(d \tan(\theta)\) 时，像素主点 \(C_x\) 的同步偏移恰好抵消焦平面深度 \(d\) 处的整体画面横移，使焦平面成为零视差面（屏幕表面），近于 \(d\) 的前景呈负视差出屏，远于 \(d\) 的背景呈正视差入屏（Fig. 3, p. 4）。</p></li>
+<li><p><strong>去掉后的影响</strong>：退回轴上圆弧轨迹（如 ViewCrafter original），离轴对齐失效，Blender 室外 PSNR 从 17.11 dB（离轴微调版）降至 15.81 dB，且上屏后易产生垂直视差与眩晕（Table 1–2, p. 7–8）。</p></li>
+</ul>
+<h3 id="机制-3-掩码引导的视频扩散局部补全与光场交织" data-title="机制 3：掩码引导的视频扩散局部补全与光场交织">机制 3：掩码引导的视频扩散局部补全与光场交织<a class="anchor no-math" href="#机制-3-掩码引导的视频扩散局部补全与光场交织" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：将点云离轴渲染图 \(R\) 经 VAE 编码器 \(\epsilon\) 压缩 → 在通道维与高斯噪声及空洞掩码 \(M\) 拼接 → 送入带空间/时间层的 AnimateDiff V3 去噪 U-Net（同时通过 IP-Adapter 注入参考图特征）→ VAE 解码器 \(D\) 输出补全后的多视角图 → 按 <code>DirectL</code> [34] 的光场交织算法映射至屏幕子像素（Sec. 3, p. 3; Sec. 3.3, p. 4–5）。</p></li>
+<li><p><strong>去掉后的影响</strong>：Table 3（p. 8）直接证明了掩码引导的决定性作用——若保留补全但去掉掩码引导（<code>base + no mask guid inpainting</code>），室内/室外 PSNR 反而从“完全不补全”的 22.15 / 18.70 dB 倒退至 <strong>20.80 / 17.83 dB</strong>；加上掩码微调后才提升至 <strong>22.40 / 20.31 dB</strong>。</p></li>
+</ul>
+<hr>
+<h2 id="四-实验如何回答问题" data-title="四、实验如何回答问题">四、实验如何回答问题<a class="anchor no-math" href="#四-实验如何回答问题" aria-label="本节链接">#</a></h2>
+<p>作者构建了包含 10 个室内与 10 个室外场景的 Blender 离轴渲染评测集（40 视点，\(-20^\circ\) 到 \(+20^\circ\)），并在 AI 生成、真实摄影、手绘插画与游戏渲染 4 类无真值图上评测光流翘曲误差（warp-e），同时在真实光场屏上组织了 30 人盲评（3D 效果 0.4、舒适度 0.3、画质 0.3）（Sec. 4.1, p. 6–7）。</p>
 <div class="table-wrap"><table>
-<thead><tr><th>指标</th><th style="text-align:right">EYE³</th><th style="text-align:right">参考基线</th><th>证据</th></tr></thead>
+<thead><tr><th>实验问题</th><th>对照与指标</th><th>观察结果</th><th>它改变了什么理解</th><th>原文位置</th></tr></thead>
 <tbody>
-<tr><td>室内 PSNR / SSIM</td><td style="text-align:right">22.3988 / 0.7335</td><td style="text-align:right">ViewCrafter 离轴微调：19.8743 / 0.6224</td><td>Table 1，PDF p. 7</td></tr>
-<tr><td>室外 PSNR / SSIM</td><td style="text-align:right">20.3076 / 0.5407</td><td style="text-align:right">ViewCrafter 离轴微调：17.1147 / 0.4461</td><td>Table 1，PDF p. 7</td></tr>
-<tr><td>主观综合分</td><td style="text-align:right">7.583</td><td style="text-align:right">CameraCtrl：5.413</td><td>Table 2，PDF p. 8</td></tr>
+<tr><td>1. 视角控制与补全精度是否优于现有 NVS？</td><td>Blender 室内/室外 20 场景离轴 40 视点 PSNR / SSIM，对比 5 个基线</td><td>OURS 达室内 <strong>22.40 dB / 0.7335</strong>、室外 <strong>20.31 dB / 0.5407</strong>；次优 ViewCrafter（离轴微调版）为 19.87 / 0.6224 与 17.11 / 0.4461；3D-Photo-Inpainting 仅 15.40 / 12.63 dB</td><td>证明显式点云离轴投影 + 掩码局部补全在视角对齐与内容保真上显著优于纯视频生成与网格补全</td><td>Table 1, p. 7; Sec. 4.2, p. 7</td></tr>
+<tr><td>2. 跨类型 2D 内容的视图一致性如何？</td><td>真实/文本/绘画/游戏 4 类输入的光流误差 <code>warp-e</code>（越低越一致）</td><td>OURS 为 <strong>11.38 / 11.30 / 12.77 / 11.74</strong>，远低于 SV3D（31.5–40.1）、CameraCtrl（29.3–56.1）与 ViewCrafter（20.4–76.1），但高于网格法 3D-Photo-Inpainting（1.62–2.57）</td><td>揭示仅看 <code>warp-e</code> 会误判：网格法虽视角最稳，但伴随严重粘连与画质退化，需结合上屏主观体验评估</td><td>Table 1, p. 7; Fig. 5, p. 6</td></tr>
+<tr><td>3. 真实光场屏观看体验是否真正过关？</td><td>30 人主观评分（0–10 分：3D 效果、舒适度、画质及加权总分）</td><td>OURS 三项均最高：<strong>6.833 / 8.000 / 8.167</strong>（加权 <strong>7.583</strong>）；次优 CameraCtrl 仅 5.413，ViewCrafter（离轴微调）5.377，3D-Photo-Inpainting 舒适度高（7.367）但画质仅 2.833</td><td>证实光场屏体验由“立体感、一致性舒适度、局部补全画质”三者共同决定，缺一不可</td><td>Table 2, p. 8; Sec. 4.2, p. 7</td></tr>
+<tr><td>4. 掩码引导与单目深度模型各贡献多少？</td><td>Blender 数据集消融：无补全 vs 无掩码补全 vs 掩码补全；替换 4 种深度估计器</td><td>无掩码补全（20.80 / 17.83 dB）低于不补全（22.15 / 18.70 dB），掩码微调升至 22.40 / 20.31 dB；室外场景下 DepthAnythingV2（20.31 dB）显著优于 MiDaS（18.78）与 Depth Pro（18.53），室内四者相近（22.20–22.40）</td><td>明确掩码是扩散补全不拖后腿的前提，而大纵深室外场景的上限高度依赖深度估计精度</td><td>Table 3–4, p. 8; Sec. 4.3, p. 8</td></tr>
 </tbody></table></div>
-<p>扩散模型微调使用 <strong>8 张 A800</strong>（Sec. 3.3，PDF p. 5）。这是训练成本，不是把已训练模型用于单场景内容制作的最低硬件要求。论文没有证明普通实验室可从头复现同等微调规模；我们前期做仿真时，可复用已有深度与生成模型，只研究视图、几何和屏幕编码接口。</p>
-<h2 id="对本组研究的启发" data-title="对本组研究的启发">对本组研究的启发<a class="anchor no-math" href="#对本组研究的启发" aria-label="本节链接">#</a></h2>
-<p><strong>可直接借鉴的实验路线</strong>：固定一台目标光场屏的视点数、视角范围与标定参数；让现有世界模型或 3DGS 渲染器输出对应视图；完成子像素交织；再比较屏幕视区内的视差、串扰、结构一致性与观看舒适度。EYE³ 可作为不依赖世界模型的完整基线。</p>
-<p><strong>可能形成创新的问题</strong>：世界模型的视频生成通常沿一条相机轨迹输出，光场屏则要求同一时刻的密集、同步、可标定视点。需要研究如何从其输出得到<strong>同一状态的视图束</strong>，并在显示编码后仍保持视差和虚实关系。这里的“虚实一致性”可具体落到物体尺度、遮挡、深度、运动时序和实物/虚像对齐误差，而非只看单张图是否逼真。这是根据本文管线提出的研究延伸。</p>
-<p><strong>适用边界</strong>：初始单目深度错了，投影会把错误传到全部视图；被完全遮挡的背景只能由生成模型猜测。本文生成的静态视图束可以支持裸眼 3D 感，视频帧逐帧接入时还需要单独检查时间连续性。对医学等要求解剖真实性的应用，外观合理不能代替结构正确性。</p>
-<h2 id="读后自测" data-title="读后自测">读后自测<a class="anchor no-math" href="#读后自测" aria-label="本节链接">#</a></h2>
+<figure class="paper-fig"><img decoding="async" src="assets/Song-2025-EYE3/fig5_comparison.png" alt="Fig. 5 EYE³ 与主流新视角合成方法的定性对比" loading="lazy"><figcaption>图 3（原文 Fig. 5, p. 6）：4 类不同来源 2D 输入（文本生图、实拍、手绘、游戏渲染）的最左与最右视角生成对比。3D-Photo-Inpainting 出现明显网格粘连与错位，ViewCrafter 在暗部与背景发生重绘偏移，EYE³ 在保持主体结构稳定的同时较好补全了遮挡边缘。</figcaption></figure>
+<hr>
+<h2 id="五-理解校正" data-title="五、理解校正">五、理解校正<a class="anchor no-math" href="#五-理解校正" aria-label="本节链接">#</a></h2>
 <ol>
-<li>为什么只生成一段逼真的单视角视频，仍不足以给光场屏提供可靠输入？</li>
-<li>点云投影和扩散补全分别解决什么问题？深度估错时，补全能否从根本上修正视差？</li>
-<li>如果上游换成可渲染 3DGS 的世界模型，EYE³ 哪些阶段可替换，哪些显示端约束仍必须保留？</li>
+<li><p><strong>论文最有力地证明了什么？</strong><br>
+将“单目深度反投影 + 离轴透视渲染”与“掩码引导的视频扩散局部补全”解耦，是当前把任意 2D 媒体（文本、照片、绘画、游戏图）可靠转化为裸眼 3D 光场屏内容的有效路径；其中<strong>显式空洞掩码</strong>是避免视频扩散模型破坏已知 3D 几何一致性的关键开关（Table 1–3, p. 7–8）。</p></li>
+<li><p><strong>一个重要适用边界</strong>：<br>
+该方法高度依赖商用光场屏视场角 \(&lt;90^\circ\)（实验中仅测试 \(-20^\circ\) 至 \(+20^\circ\) 的 40 视点，Sec. 3, p. 3; Sec. 4.1, p. 6）这一窄角前提；当遇到强反光、透明材质、细密毛发或单目深度估计严重出错的大纵深场景时，深度误差会不可逆地传播到所有视点，且无法重建大角度绕行或背面结构（Sec. 5.1, p. 8）。</p></li>
+<li><p><strong>最影响理解的证据缺口</strong>：<br>
+论文未给出单张图或单段视频的<strong>端到端推理耗时、显存占用与输出分辨率</strong>（仅在 Sec. 5.1 笼统提及“多步去噪耗时较长”），也未说明用户研究使用的<strong>具体光场屏型号、视点数与尺寸</strong>，且视频转 3D 仅展示 3 段定性帧（Fig. 4, p. 5）而缺少跨帧时序闪烁的定量评测（<span class="tag tag-missing">原文未给出</span>）。</p></li>
+<li><p><strong>读者最容易产生的误解</strong>：<br>
+容易误以为 EYE³ 为视频内容训练了“时空联合（视点 × 时间）”的 4D 扩散模型，或者其输出可以直接离线实时播放。实际上，视频输入是<strong>逐帧独立执行</strong>多视角补全的，并没有显式跨时间帧的补全一致性模块（Sec. 3.3, p. 5），且多步视频扩散推理速度远未达到实时。</p></li>
 </ol>
-<details><summary>展开参考思路</summary><div class="details-body"><p>光场屏同一时刻向不同方向发出对应视图，要求它们描述同一个状态。点云投影给出视差与几何位置，扩散补全填充新暴露区域；深度错误仍会影响物体位置与遮挡。若上游已有可靠 3DGS，可用其多视角渲染替换深度反投影和部分补全，但相机布置、视点映射、交织及物理屏幕验证仍是必需的。</p></div></details>
+<hr>
+<h2 id="六-继续思考与技术联想" data-title="六、继续思考与技术联想">六、继续思考与技术联想<a class="anchor no-math" href="#六-继续思考与技术联想" aria-label="本节链接">#</a></h2>
+<ol>
+<li><p><strong>与同团队光场渲染管线的上下游衔接</strong> <span class="tag tag-rel">原文关系</span> <span class="tag tag-assoc">分析联想</span>：EYE³ 在交织阶段直接复用同团队 <code>Yang-2024-DirectL</code> 的编码逻辑（Sec. 3, p. 3），但 EYE³ 先生成 40 张完整离轴视图再交织，仍存在传统 MVR 的大量无效像素生成开销。若将 <code>DirectL</code> 的子像素映射或 <code>Kim-2026-G2LF</code> 的轻量多平面表示前移，甚至仅在屏幕可见子像素对应的稀疏区域或低分辨率视差层上做扩散补全，有望大幅压缩推理算力。</p></li>
+<li><p><strong>用世界模型/多视角 3DGS 替代单图点云以突破窄视角边界</strong> <span class="tag tag-assoc">分析联想</span>：EYE³ 的点云仅来自单帧单目深度，因此只适合 \(&lt;90^\circ\) 的窗口式裸眼观看，无法支持大幅度头动绕行；若将上游替换为 <code>Schneider-2025-WorldExplorer</code> 这类基于多轨迹视频扩散重建的完整 3DGS 场景，再在下游保留 EYE³ 的离轴相机阵列定义与光场交织接口，则可打通“可自由漫游的 3D 世界 → 裸眼 3D 光场显示”的链路。</p></li>
+<li><p><strong>面向视频转 3D 的跨帧时序一致性约束</strong> <span class="tag tag-rel">原文关系</span> <span class="tag tag-clue">待查外部线索</span>：当前逐帧补全（Sec. 3.3, p. 5）在大幅度物体运动或遮挡区面积较大时容易出现相邻时间帧补全纹理闪烁；结合时序光流引导或将 2D 掩码扩展为时空潜特征一致性约束（如后续立体视频世界模型路线），是提升 2D 视频转裸眼 3D 观感的关键方向。</p></li>
+</ol>
+<hr>
+<h2 id="七-学习回收" data-title="七、学习回收">七、学习回收<a class="anchor no-math" href="#七-学习回收" aria-label="本节链接">#</a></h2>
+<h3 id="应记住的三个洞见" data-title="应记住的三个洞见">应记住的三个洞见<a class="anchor no-math" href="#应记住的三个洞见" aria-label="本节链接">#</a></h3>
+<ol>
+<li><p><strong>离轴几何应交由确定性渲染而非扩散模型硬学</strong>：针对视频扩散缺乏离轴透视训练数据与精确位姿控制的问题，先用点云做显式离轴投影，从根源上保证了视点与光场屏焦平面的精确对齐。</p></li>
+<li><p><strong>点云的离散性优于网格的连续性</strong>：针对单图构网在深度边缘易粘连的问题，点云天然避免前背景拉扯并能给出干净的遮挡空洞掩码，大幅简化了补全条件。</p></li>
+<li><p><strong>掩码引导是视频扩散不破坏 3D 一致性的前提</strong>：针对无掩码视频模型重绘完好区域导致 PSNR 倒退（低于不补全）的问题，通道拼接掩码并利用边缘膨胀构造训练数据，实现了“只补空洞、不动已知几何”。</p></li>
+</ol>
+<h3 id="方法因果链" data-title="方法因果链">方法因果链<a class="anchor no-math" href="#方法因果链" aria-label="本节链接">#</a></h3>
+<div class="code-wrap"><pre><code class="language-text">光场屏缺乏 3D 内容，但常规 NVS/视频扩散不懂离轴透视、网格构图又有深度粘连
+→ 用 Depth Anything V2 / DepthCrafter 估计深度并反投影为离散彩色点云，避免粘连并锁定几何
+→ 按光场屏焦平面公式（偏移主点 C_x 与水平平移 T）渲染 40 个离轴视角图及遮挡空洞掩码
+→ 在 AnimateDiff V3 输入端拼接空洞掩码 + IP-Adapter，并用 RealEstate10K 边缘膨胀模拟掩码微调
+→ 局部补全遮挡区而不重绘已知区域，再按 DirectL 交织上屏（30 人盲评 7.583 显著领先基线）
+→ 适用边界：受限于单目深度精度、窄视场角（±20°）、逐帧视频处理无时序补全模块及较高扩散耗时</code></pre></div>
+<h3 id="自测问题" data-title="自测问题">自测问题<a class="anchor no-math" href="#自测问题" aria-label="本节链接">#</a></h3>
+<ol>
+<li><strong>为什么 EYE³ 放弃了 3D-Photo-Inpainting 的网格表示，改用点云来做中间 3D 表示？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>连续三角网格在深度跳变处容易把前景和背景错误连在一起（网格粘连），边缘切分很难完全干净；而点云天然离散，不会产生前背景粘连，还能在离轴投影时直接给出清晰的遮挡空洞掩码，便于后续扩散模型定点补全。</p></div></details></li>
+<li><strong>离轴透视渲染中，同时平移相机位置 \(T\) 和偏移主点横坐标 \(C_x\) 的物理目的是什么？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>让所有水平排布、光轴平行的虚拟相机视锥恰好在空间中同一焦平面（距离 \(d\)）处重合，使该平面成为零视差屏幕面——其前方物体呈负视差出屏、后方物体呈正视差入屏，避免常规绕圈旋转相机（toe-in）引入的梯形畸变与垂直视差。</p></div></details></li>
+<li><strong>Table 3 中为什么“无掩码引导的视频补全”在 PSNR 和 SSIM 上甚至不如“完全不补全”？作者如何低成本解决掩码微调数据的稀缺问题？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>没有掩码限制时，视频扩散模型会对整幅图像（包括原本几何完全正确的非空洞区域，尤其是暗部）进行重绘，破坏跨视角的 3D 一致性与原图保真度，导致全局指标反降。作者观察到点云空洞集中在图像边缘，因此对 RealEstate10K 视频帧做“边缘检测 + 形态学膨胀”来近似空洞分布，低成本构造了微调数据集。</p></div></details></li>
+</ol>
+<h3 id="原文速查" data-title="原文速查">原文速查<a class="anchor no-math" href="#原文速查" aria-label="本节链接">#</a></h3>
+<details><summary>展开原文关键参数、图表与未给出信息速查</summary><div class="details-body"><ul>
+<li><p><strong>核心组件与训练</strong>：静态图深度 <code>Depth Anything V2</code> [33]，视频深度 <code>DepthCrafter</code> [12]；文生图前端 <code>Stable Diffusion</code>（Fig. 2）；补全底座 <code>AnimateDiff V3</code> [9] + <code>IP-Adapter</code> [36]；训练数据 <code>RealEstate10K</code> [39] + 边缘检测与膨胀掩码；微调硬件 <strong>8× A800 GPU</strong>（Sec. 3.1, 3.3, p. 3–5）。</p></li>
+<li><p><strong>关键几何与实验参数</strong>：归一化深度经验公式 \(Z_{\max} = 6.2 \times\) 度量景深（Sec. 3.1, p. 4）；Blender 评测集 10 室内 + 10 室外，离线渲染 <strong>40 视点</strong>、视角范围 <strong>\(-20^\circ\) 至 \(+20^\circ\)</strong>（Sec. 4.1, p. 6）；主观评测 <strong>30 人</strong>，权重 <code>3D Effect 0.4 / Comfort 0.3 / Image Quality 0.3</code>（Sec. 4.1, p. 6–7）。</p></li>
+<li><p><strong>主要数据表与图</strong>：<code>Table 1 (p. 7)</code> 室内/室外 PSNR/SSIM 与 4 类 <code>warp-e</code>（OURS 22.3988/0.7335, 20.3076/0.5407, warp-e 11.38/11.3/12.77/11.74）；<code>Table 2 (p. 8)</code> 用户研究（OURS 6.833 / 8.000 / 8.167, 加权 7.583）；<code>Table 3 (p. 8)</code> 掩码消融；<code>Table 4 (p. 8)</code> 深度估计器消融；<code>Fig. 2 (p. 3)</code> 总览；<code>Fig. 3 (p. 4)</code> 离轴几何；<code>Fig. 4 (p. 5)</code> 视频转 3D 展示；<code>Fig. 5 (p. 6)</code> 定性对比。</p></li>
+<li><p><strong>原文未给出信息</strong>：推理阶段单图/单视频耗时与显存占用、输出多视角图具体分辨率、微调步数与学习率、实测光场屏具体硬件规格（尺寸/分辨率/视点数）、视频转 3D 的跨帧时序一致性定量指标 <span class="tag tag-missing">原文未给出</span>。</p></li>
+</ul></div></details>
   </article>
 </main>
 <aside class="toc-col"><div class="toc-title">本页目录</div><nav id="toc"></nav></aside>

@@ -432,43 +432,143 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
     </div>
   </div>
   <article>
-<div class="kicker"><span class="kicker-code research">研究求解</span><span>Zhang-2026-Ref2Light</span><span class="kicker-dot"></span><span>加入于 2026-11-30</span><span class="kicker-dot"></span><span>约 3 分钟阅读</span></div>
+<div class="kicker"><span class="kicker-code research">研究求解</span><span>Zhang-2026-Ref2Light</span><span class="kicker-dot"></span><span>加入于 2026-11-30</span><span class="kicker-dot"></span><span>约 13 分钟阅读</span></div>
 <h1 id="ref2light-from-one-image-to-interactive-glasses-free-3d-characters-学习型精读" data-title="Ref2Light: From One Image to Interactive Glasses-Free 3D Characters：学习型精读">Ref2Light: From One Image to Interactive Glasses-Free 3D Characters：学习型精读<a class="anchor no-math" href="#ref2light-from-one-image-to-interactive-glasses-free-3d-characters-学习型精读" aria-label="本节链接">#</a></h1>
 <blockquote class="meta" data-label="文献信息"><p><strong>稳定 ID</strong>：<code>Zhang-2026-Ref2Light</code><br>
 <strong>文献体裁</strong>：<code>研究求解型 (research)</code><br>
-<strong>作者 / 机构 / 载体 / 年份</strong>：Hanzhong Zhang、Haoyang Wang、Siyang Song / 埃克塞特大学、阿尔伯塔大学 / arXiv:2611.29678v1, 2026<br>
+<strong>作者 / 机构 / 载体 / 年份</strong>：Hanzhong Zhang（英国埃克塞特大学）, Haoyang Wang（加拿大阿尔伯塔大学）, Siyang Song（通讯，英国埃克塞特大学） / <em>arXiv preprint</em>（arXiv:2611.29678v1, 2026）<br>
 <strong>源文件</strong>：<span class="pdf-link" title="原 PDF 仅保存在本地，不随在线笔记公开">原 PDF 仅本地保存</span><br>
-<strong>阅读目的</strong>：比较“先重建 3DGS 再上屏”和“直接生成显示器原生光场信号”两类接口，关注可控动态角色。<br>
-<strong>证据说明</strong>：页码指 PDF 页码；该版本是 2026-11-22 发布的预印本，结果以作者当前实验为准。</p></blockquote>
+<strong>阅读目的</strong>：理解如何绕过“逐角色 3D 重建与绑定”以及“渲染全部 \(V\) 个高分辨率视点”，直接从单张 2D 二次元立绘与连续 14 维控制信号前馈生成面向柱透镜光场屏的原生交织光栅，并分析全局-局部解耦与可微子像素采样的得失。<br>
+<strong>证据说明</strong>：正文锚定原文页码、公式与图表（p. 1–25）；“合理重建”和“分析联想”均作标示，不等同于作者原话。</p></blockquote>
 <hr>
-<h2 id="研究定位" data-title="研究定位">研究定位<a class="anchor no-math" href="#研究定位" aria-label="本节链接">#</a></h2>
-<p>Ref2Light 输入一张 A-pose 角色插画与连续姿态、表情控制量，直接输出经过屏幕标定的裸眼光场图像（Abstract，PDF p. 1–2）。目标是实时角色动画：转头、转身、眼神和口型在多个观察方向上保持一致。它代表另一条有价值的路线：<strong>显示原生生成</strong>。对特定对象类别，系统可以直接学习从输入到显示光栅的映射，避免每个角色都单独建模和优化 3DGS。</p>
-<figure class="paper-fig"><img decoding="async" src="assets/Zhang-2026-Ref2Light/fig2_pipeline.png" alt="Ref2Light 的模块和显示编码" loading="lazy"><figcaption>图 1（原文 Fig. 2，PDF p. 4）：缓存身份特征、按姿态生成角度锚点视图、局部控制面部，最后按标定将视图采样到原生子像素。</figcaption></figure>
-<h2 id="从一张图到屏幕信号" data-title="从一张图到屏幕信号">从一张图到屏幕信号<a class="anchor no-math" href="#从一张图到屏幕信号" aria-label="本节链接">#</a></h2>
-<div class="table-wrap"><table>
-<thead><tr><th>模块</th><th>功能</th><th>研究意义</th></tr></thead>
-<tbody>
-<tr><td>身份编码</td><td>一次性编码角色图并缓存特征</td><td>切换或反复驱动同一角色时减少重复计算</td></tr>
-<tr><td>角度锚点</td><td>条件解码器根据姿态生成 <strong>12 个</strong>有序角度视图；结合纹理反向搬运与直接颜色合成</td><td>用少量锚点表达约 <strong>40°</strong> 视区内的视差，补出原图不可见表面</td></tr>
-<tr><td>局部表情</td><td>利用纹理对应场跟踪跨视角的眼、口、眉区域，再局部编辑</td><td>姿态变化时仍在正确部位控制表情</td></tr>
-<tr><td>原生显示编码</td><td>以设备标定 \(\kappa\) 为条件，将角度锚点插值到 <strong>40 个物理视点</strong>对应的 RGB 子像素</td><td>训练目标直接包含最终的 <strong>1440×2560</strong> 原生屏幕光栅</td></tr>
-</tbody></table></div>
-<p>上述分解见 Sec. 4、Eq. 1–2（PDF p. 4）。训练时作者有 3D 角色资产渲染的真值多视图、相机/纹理对应信息与原生光栅；损失同时约束视图颜色、可复制区域的纹理搬运、露出区域的直接合成和原生图像（Eq. 9，PDF p. 6）。所以“一张图即可生成”描述的是<strong>推理输入</strong>，模型训练仍依赖成对、多视角的角色数据。</p>
-<h2 id="实验结果与适用范围" data-title="实验结果与适用范围">实验结果与适用范围<a class="anchor no-math" href="#实验结果与适用范围" aria-label="本节链接">#</a></h2>
-<p>实验基于 VRoid 与 Genshin 角色，训练和测试身份不重叠；每个测试角色用 512×512 参考图，并评估 40 视点及交织后的原生光栅（Sec. 5.1，PDF p. 6–7）。在 VRoid 头身控制任务中，作者报告 LPIPS 相比四种 2D/3D 基线降低 <strong>20.1%–55.6%</strong>；原生光栅 Nat-RMSE 降低 <strong>40.4%–54.4%</strong>（Sec. 5.2，PDF p. 7）。Fig. 4 提供左、正、右方向的角色对比。</p>
-<figure class="paper-fig"><img decoding="async" src="assets/Zhang-2026-Ref2Light/fig4_comparison.png" alt="Ref2Light 跨视角角色对比" loading="lazy"><figcaption>图 2（原文 Fig. 4，PDF p. 7）：固定同一角色姿态，对比不同方法在左、正、右视角的形状和身份保持。</figcaption></figure>
-<p>推理速度在 <strong>RTX 5090 Laptop 24 GB</strong> 上测得，头身动作约 <strong>34.02–40.09 FPS</strong>，平均峰值分配显存约 <strong>1.226 GiB</strong>（Table 2，PDF p. 7–8）。这个显存数字是推理时的测量值，不代表训练所需显存。论文评估了标定后的原生光栅和多视角图；实际屏幕上的观看舒适度、串扰和多人视区体验仍需要物理显示实验。</p>
-<h2 id="对我们的方向有什么用" data-title="对我们的方向有什么用">对我们的方向有什么用<a class="anchor no-math" href="#对我们的方向有什么用" aria-label="本节链接">#</a></h2>
-<p>Ref2Light 为“世界模型 + 3D 显示”提供两个可借鉴点。</p>
-<p>第一，<strong>把屏幕标定参数放进可微分输出链</strong>。训练或优化目标不只比较中间视图，也比较最终子像素光栅，可以把多视点错误直接反馈给生成模块。若现有世界模型可输出多视图或显式场景，这种显示端损失可用于接口优化。</p>
-<p>第二，<strong>少量角度锚点 + 原生光栅采样</strong>可能降低 40 或 96 视点的冗余渲染。它适合在固定视区、固定设备上做高帧率角色展示。对于开放世界、任意物体和大范围相机移动，专门训练的角色模型覆盖面有限；WorldExplorer 的显式 3DGS 路线更方便自由导航。这两条路线可以在同一显示器上比较图像质量、延迟、视差稳定性和内容更新成本。</p>
-<h2 id="读后自测" data-title="读后自测">读后自测<a class="anchor no-math" href="#读后自测" aria-label="本节链接">#</a></h2>
+<h2 id="一-进入问题现场" data-title="一、进入问题现场">一、进入问题现场<a class="anchor no-math" href="#一-进入问题现场" aria-label="本节链接">#</a></h2>
+<p>柱透镜裸眼 3D 光场屏通过屏幕前方的倾斜光栅，将不同 RGB 子像素折射到 \(V\) 个离散观看方向（本文实验屏为 \(V = 40\) 视点、\(1440 \times 2560\) 原生光栅、约 \(40^\circ\) 观看视锥），从而在无需眼镜的情况下为多名观众提供双眼视差与运动视差（Sec. 1, p. 2; Sec. 4, p. 4; Sec. B.14, p. 23）。这类显示器天然适合交互式数字角色、虚拟伴侣与远程化身，但实时人机交互对内容管线提出了三项必须同时满足的硬需求：<strong>极速角色切换（单张 2D 立绘即插即用）</strong>、<strong>连续精细的头身姿态与面部表情控制</strong>、以及<strong>实时稳定的多视点立体视差输出</strong>（Sec. 1, p. 2）。</p>
+<p>2026 年前后，现有角色动画与 3D 生成技术分化为三条路线，但没有一条能同时满足这三项需求（Sec. 1, p. 2）：</p>
+<ul>
+<li><p><strong>单目 2D 角色动画器（如 THA4、LivePortrait）</strong>：支持单图秒级载入与精细表情控制，但只输出单一视角；若直接广播到光场屏的所有视点，立体深度完全消失（Problem 1）。即便额外串联单目深度估计与重投影（如本文构造的 <code>THA4 + Monocular Depth</code> 2.5D 基线），仍存在单层深度遮挡错位与推理变慢问题（仅 5.96 FPS，Table 17, p. 23）。</p></li>
+<li><p><strong>逐角色 3D 化身或单图前馈 3D 生成器（如 LentiAvatar、LHM-1B、CharacterGen）</strong>：具备显式 3D 几何与跨视角一致性，但每换一个新角色都需要重建 3D 网格/高斯资产、执行骨骼绑定或逐主体蒸馏（Problem 2），在风格化二次元立绘上还容易出现五官与体型畸变（Fig. 4, p. 7）。</p></li>
+<li><p><strong>传统光场多视角渲染与显示原生渲染器</strong>：即使已经备好 3D 资产，传统管线仍需先渲染全部 \(V\) 张全分辨率视点图再做子像素交织，绝大部分像素在交织时被丢弃（Problem 3）；而现有的显示原生渲染器（如 <code>Yang-2024-DirectL</code>、<code>Sim-2026-CoherentRaster</code>）虽然消除了全视点渲染冗余，却依然依赖预先建好的 3D 场景输入（Sec. 1, p. 2）。</p></li>
+</ul>
+<p>因此，单纯加快 3D 重建速度或堆砌推理算力，都无法绕开“角色准备链路过长”与“多视角像素冗余”这两重瓶颈。要实现单图到裸眼 3D 交互角色的实时闭环，必须重新设计中间表示与渲染监督路径。</p>
+<hr>
+<h2 id="二-跟随思路演化" data-title="二、跟随思路演化">二、跟随思路演化<a class="anchor no-math" href="#二-跟随思路演化" aria-label="本节链接">#</a></h2>
+<p>Ref2Light 将显示原生光场角色动画拆解为三个递进转折：<strong>静态身份缓存 + 稀疏角锚点混合合成</strong> → <strong>反向对应场驱动的局部面部追踪与解耦控制</strong> → <strong>无中间全视点展开的可微三线性原生采样</strong>。</p>
+<h3 id="转折-1-放弃直接回归原生光栅与-3d-资产-改为-静态身份缓存-k-角锚点混合搬运-合成" data-title="转折 1：放弃直接回归原生光栅与 3D 资产，改为“静态身份缓存 + K 角锚点混合搬运-合成”">转折 1：放弃直接回归原生光栅与 3D 资产，改为“静态身份缓存 + \(K\) 角锚点混合搬运-合成”<a class="anchor no-math" href="#转折-1-放弃直接回归原生光栅与-3d-资产-改为-静态身份缓存-k-角锚点混合搬运-合成" aria-label="本节链接">#</a></h3>
+<p>理论上，最直接的端到端方案是训练一个单一大网络 \(\mathcal{F}(R, p; \kappa)\) 直接输出 \(1440 \times 2560\) 的交织光栅 \(\hat{Y}\)。但作者指出这在几何与优化上都是病态的：原生光栅上物理相邻的 RGB 子像素属于完全不同的观看方向，破坏了 2D 卷积依赖的空间局部性（Sec. 3, p. 4）。另一方面，如果渲染全部 \(V = 40\) 张全分辨率视角图，计算和显存又过高。</p>
+<figure class="paper-fig"><img decoding="async" src="assets/Zhang-2026-Ref2Light/fig2_pipeline.png" alt="Fig. 2 Ref2Light 整体框架示意图" loading="lazy"><figcaption>图 1（原文 Fig. 2, p. 4）：Ref2Light 四阶段管线。（a）静态身份编码与中性视角初始化；（b）全局控制经 FiLM 调制生成 \(K\) 个角锚点的反向偏移、直接 RGB 与混合权重；（c）利用反向对应场动态追踪面部并做软掩膜局部精修；（d）按固定标定参数 \(\kappa\) 从精修锚点直接三线性采样出原生光栅 \(\hat{Y}\)。</figcaption></figure>
+<p><strong>论文的选择</strong>：把光场动态分解为<strong>静态身份</strong>、<strong>视角相关视差</strong>和<strong>控制驱动形变</strong>三部分，在视角空间仅预测 \(K = 12\) 个有序角锚点（\(K &lt; V = 40\)，均匀覆盖 \(39.9692^\circ\) 水平视锥，Sec. 4, p. 4; Table 23, p. 25）：</p>
 <ol>
-<li>为什么推理只给一张图，训练时仍需要多视角角色数据？</li>
-<li>12 个角度锚点如何覆盖 40 个屏幕视点？何时会出现插值误差？</li>
-<li>“原生光栅误差小”与“观众真实看到舒适 3D”之间还隔着什么验证？</li>
+<li><p><strong>一次编码、跨帧缓存</strong>：共享编码器 \(E_\theta\) 将居中对齐到标准画布 \(C = \mathcal{P}(R)\) 的参考立绘编码为 6 尺度特征 \(F = \{F_0, \dots, F_5\}\)，严格满足 \(\partial F/\partial p = \partial F/\partial k = 0\)（Eq. 3, p. 4）。切换角色时仅运行一次编码（GPU 编码耗时 9.287 ms，含文件读取与面部初始化的中位总切换时间为 0.661 s，Sec. B.8, p. 18）。</p></li>
+<li><p><strong>反向纹理搬运 + 直接遮挡补全</strong>：条件解码器 \(D_\theta\) 通过有界 FiLM（Eq. 11, p. 11）注入全局控制 \(p_g\)，同时为全部 \(K\) 个角锚点输出反向坐标偏移 \(U_k\)、直接合成 RGB \(D_k\) 与像素级混合权重 \(\alpha_k\)，按 \(A_k = (1 - \alpha_k)\odot W_k + \alpha_k\odot D_k\) 融合（Eq. 5, p. 5）。其中 \(W_k = \text{Sample}(C, \text{clip}(g + U_k, -1.2, 1.2))\) 直接从参考立绘搬运可见表面线条与纹理，\(D_k\) 仅负责补全斜视角新露出的被遮挡区域。</p></li>
 </ol>
-<details><summary>展开参考思路</summary><div class="details-body"><p>多视角真值教会模型从单图推断不同方向的外观。锚点之间通过标定坐标插值，视角跨度过大、遮挡突变和细小结构会增加误差。真实屏幕还需测光学串扰、视区位置、双目视差、色彩及观看舒适度。</p></div></details>
+<p><strong>为什么有效</strong>：可以把这一步理解为<strong>用 2D 神经光流锚点体替代显式 3D 网格，用“拷贝为主、生成补洞”保住二次元锐利线条</strong>（合理重建）。纯变形无法处理视角变化带来的新露区域，纯直接回归容易糊掉高频画风细节，两者加权融合则各取所长（Sec. 4.2, p. 5）。</p>
+<blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：既然全局解码器 \(D_\theta\) 已经能输出 \(K = 12\) 个视角的角色图像，为什么不直接把全部 14 维控制（6 维头身旋转 + 眼、口、眉、视线）都交给 \(D_\theta\) 一起解码？如果非要把精细面部表情拆成局部模块，系统又没有推理期的 3D 网格，该如何让局部模块在 12 个视角里随着转头实时跟住眼睛、嘴巴和眉毛？</p></blockquote>
+<h3 id="转折-2-复用反向对应场动态追踪面部-以软掩膜局部精修解耦全局与局部控制" data-title="转折 2：复用反向对应场动态追踪面部，以软掩膜局部精修解耦全局与局部控制">转折 2：复用反向对应场动态追踪面部，以软掩膜局部精修解耦全局与局部控制<a class="anchor no-math" href="#转折-2-复用反向对应场动态追踪面部-以软掩膜局部精修解耦全局与局部控制" aria-label="本节链接">#</a></h3>
+<p>作者在消融中验证了将全部 14 维控制塞进单一全局解码器（<code>Monolithic</code>）的弊端：全局特征调制会把细微表情与头身姿态耦合在一起，导致闭口响应迟钝、非目标区域（头发、衣服、脸颊）随表情出现纹理漂移，且转头时容易残留闭不严的口缝（Sec. 4.3, p. 5; Table 3, p. 8）。</p>
+<p><strong>论文的选择</strong>：不引入推理期 3D 网格，也不每帧跑人脸检测器，而是巧妙<strong>复用转折 1 已经算出来的反向对应场 \(g(x) + U_k(x)\)</strong> 来做跨视角面部追踪（Sec. 4.1 &amp; 4.3, Eqs. 4, 6, p. 5; Sec. A.3, p. 11–12）：</p>
+<ul>
+<li><p><strong>入库时锚定源域 UV 范围</strong>：新角色载入时，仅在中性控制 \(p_{\text{neu}}\) 下生成中性锚点 \(\bar{A}_k\) 与偏移 \(\bar{U}_k\)，用 MediaPipe 检测眼、口、眉边界框 \(\bar{b}_r^k\)，再通过 \(\bar{U}_k\) 映射回参考画布 \(C\)，缓存各器官中心区域的源坐标分位范围 \(\Omega_r\)（20%–80% 分位数，Sec. A.3, p. 12）。</p></li>
+<li><p><strong>驱动时零检测追踪与掩膜写回</strong>：实时驱动时，对每个角锚点 \(k\)，在局部搜索窗内找出满足 \(g(x) + U_k(x) \in \Omega_r\) 的像素质心即可定位各视角下的器官框 \(b_r^k\)（Eq. 6, p. 5）。随后由视角条件共享的轻量局部网络 \(\phi\)（依次处理视线、主口型、正向径向张口、三轴眉毛）预测局部流场 \(u\) 与颜色残差 \(r\)，经边界归零的平滑掩膜 \(M\) 写回锚点 \(A_k\)（Eq. 7, p. 5），从结构上保证框外像素零改动。</p></li>
+<li><p><strong>姿态条件闭口修正头 \(H_\psi\)</strong>：针对转头/仰俯时闭口 2D 投影形变的问题，在闭口端点 \(Q_{\text{close},0}\) 上叠加一个零初始化、以 6 维头身角度 \(p_{0:6}\) 为条件的修正残差 \(\Delta Q_p\)，再按归一化张口度 \(t\) 线性插值：\(Q_{\text{mouth}} = (1 - t)(Q_{\text{close},0} + \Delta Q_p) + t Q_{\text{open},0}\)（Eq. 8, p. 5）。当 \(t \to 1\)（大张口）时修正项自动归零，将修正严格集中在闭口附近。</p></li>
+</ul>
+<figure class="paper-fig"><img decoding="async" src="assets/Zhang-2026-Ref2Light/fig5_local_control.png" alt="Fig. 5 局部面部控制定性对比" loading="lazy"><figcaption>图 2（原文 Fig. 5, p. 8）：眼部开合（a）、口部开合（b）与水平视线（c）的局部控制近景对比。Ref2Light 在多视角下维持了准确的局部响应与干净的周边纹理。</figcaption></figure>
+<p><strong>代价</strong>：引入局部追踪与多分支精修网络后，全动作驱动下的推理帧率从单解码器 <code>Monolithic</code> 的 59.18 FPS 降至 34.02 FPS，显存占用从 0.751 GiB 升至 1.226 GiB；全帧静态/头身重建指标也比 <code>Monolithic</code> 略低微弱幅度（Table 12 &amp; 14, p. 21）。但换来了非目标区域漂移（Outside MAE）大幅下降 95.56%–96.52%，以及固定全局姿态时局部表情更新加速至 78.64 FPS（Table 3 &amp; 14, p. 8, 21）。</p>
+<blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：现在已经得到了 \(K = 12\) 个精修角锚点 \(A^*\)，但物理光场屏需要 \(V = 40\) 个视角交织出的 \(1440 \times 2560\) 原生光栅。如果先把 12 个锚点插值展开成 40 张全分辨率图再交织，显存和耗时都会反弹；有没有办法跳过 40 张中间视点图，直接从 12 个锚点一步采样出原生光栅，同时让原生光栅误差端到端反传？</p></blockquote>
+<h3 id="转折-3-将柱透镜交织改写为无参数可微三线性采样-打通原生光栅监督" data-title="转折 3：将柱透镜交织改写为无参数可微三线性采样，打通原生光栅监督">转折 3：将柱透镜交织改写为无参数可微三线性采样，打通原生光栅监督<a class="anchor no-math" href="#转折-3-将柱透镜交织改写为无参数可微三线性采样-打通原生光栅监督" aria-label="本节链接">#</a></h3>
+<p><strong>论文的选择</strong>：把固定的光栅标定参数 \(\kappa\)（光栅节距、倾角、偏移、RGB 子像素排布）转化为每个物理子像素 \((x, y, c)\) 的归一化空间坐标 \((g_x(x), g_y(y))\) 与连续归一化视角坐标 \(g_c^z(x, y) \in [-1, 1]\)，直接在 FP32 精度下对 \(K\) 锚点体 \(A^*\) 执行一次三线性查表（Sec. 4.4, p. 5–6; Sec. A.5, p. 13）：</p>
+<div class="math-block">$$\hat{Y}_c(x, y) = \text{TriSample}\!\left(A_c^*, g_x(x), g_y(y), g_c^z(x, y)\right)$$</div>
+<p><strong>为什么有效</strong>：这一步把“视角插值（\(12 \to 40\)）”与“RGB 子像素交织”合并为单次 GPU 三线性采样算子。实测该阶段仅需 <strong>0.6298 ms</strong> 和 <strong>0.0412 GiB</strong> 增量显存，比“先展开 40 张全分辨率图再交织”（2.1568 ms / 0.2736 GiB）快 <strong>3.42×</strong>（Table 8, p. 19）。更重要的是，<code>TriSample</code> 对 \(A^*\) 完全可微，使训练期可直接对 \(1440 \times 2560\) 原生光栅施加前景加权 L1 监督 \(L_{\text{native}}\)，并把梯度沿冻结局部控制器反向传回全局解码器（Sec. 4.4–4.5, p. 6; Sec. A.7, p. 14）。</p>
+<hr>
+<h2 id="三-拆解承重机制" data-title="三、拆解承重机制">三、拆解承重机制<a class="anchor no-math" href="#三-拆解承重机制" aria-label="本节链接">#</a></h2>
+<p>Ref2Light 的端到端运行与训练收敛依赖三个承重机制：</p>
+<h3 id="机制-1-混合纹理搬运与不相交双掩膜监督" data-title="机制 1：混合纹理搬运与不相交双掩膜监督">机制 1：混合纹理搬运与不相交双掩膜监督<a class="anchor no-math" href="#机制-1-混合纹理搬运与不相交双掩膜监督" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：缓存特征 \(F\) + 全局控制 \(p_g\) → 有界 FiLM 解码器 \(D_\theta\) 输出 \((U_k, D_k, \alpha_k)\) → 双线性采样得 \(W_k\) 并融合为 \(A_k\)（Eq. 5, p. 5）。训练期利用固定拓扑 3D 渲染器记录每个目标像素的规范表面点 \(X_s(x)\)，投影回参考画布算出真值反向偏移 \(U^{\text{gt}}(x)\)（Eq. 13, p. 13）。</p></li>
+<li><p><strong>核心公式</strong>（Eq. 9, p. 6）：</p>
+<div class="math-block">$$\mathcal{L}_{\text{pair}} = \mathcal{L}_{\text{rgb}} + \lambda_f \ell_{M_f}(U, U^{\text{gt}}) + \lambda_d \ell_{M_d}(D, I^{\text{gt}}) + \lambda_n \mathcal{L}_{\text{native}}$$</div>
+<p>关键在于 \(M_f\)（可靠可复制区域）与 \(M_d\)（确认为新露不可复制区域）是<strong>严格不相交且不互补</strong>的（\(M_d \neq 1 - M_f\)），将深度/材质存在歧义的边界像素排除在两项掩膜之外，避免错误对应把偏移场与补全分支拉偏（Sec. 4.5, p. 6; Sec. A.6, p. 13）。</p></li>
+<li><p><strong>去掉后的影响</strong>：在 64 身份解码器恢复消融中，去掉原生光栅监督 \(\mathcal{L}_{\text{native}}\) 会使 VRoid 头身 LPIPS 变差 2.33%（0.1903 → 0.1949）、Nat-RMSE 变差 0.87%（Table 11, p. 21）；不过在固定 2,000 步恢复窗口内去掉流场/直接色监督反而令部分重建均值略优，说明几何监督主要作用于前期 16k 步主预训练而非末期精调（Sec. B.10 &amp; B.12, p. 20）。</p></li>
+</ul>
+<h3 id="机制-2-反向对应场追踪与姿态感知闭口修正" data-title="机制 2：反向对应场追踪与姿态感知闭口修正">机制 2：反向对应场追踪与姿态感知闭口修正<a class="anchor no-math" href="#机制-2-反向对应场追踪与姿态感知闭口修正" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：中性初始化缓存源 UV 分位范围 \(\Omega_r\) → 驱动时在 \(g + U_k\) 中检索落入 \(\Omega_r\) 的质心定位 \(b_r^k\) → 裁剪 9 通道张量（当前图、搬运参考图、局部坐标、1D 视角坐标）送入共享局部控制器 \(\phi\) 与闭口修正头 \(H_\psi\) → 经平滑掩膜 \(M\) 写回 \(A^*\)（Sec. 4.3, Eqs. 6–8, p. 5; Sec. A.3–A.4, p. 11–13）。</p></li>
+<li><p><strong>核心公式</strong>（Eq. 7–8, p. 5）：</p>
+<div class="math-block">$$\Delta = M \odot a\Big(\text{Sample}(B_{\text{crop}}, g_{\text{loc}} + u) + r - B_{\text{crop}}\Big), \quad Q_{\text{mouth}} = (1 - t)(Q_{\text{close},0} + \Delta Q_p) + t Q_{\text{open},0}$$</div>
+<p>掩膜 \(M\) 与激活门 \(a\) 共同封锁框外泄漏与闭眼时的无效视线偏移；\((1-t)\) 权重将姿态闭口残差 \(\Delta Q_p\) 锁定在闭口状态，且先加在端点空间再过 \(\tanh\)，允许头身姿态协同调整位移与颜色。</p></li>
+<li><p><strong>去掉后的影响</strong>：退回 <code>Monolithic</code> 后，9 身份控制诊断中正面/转头闭口 Change MAE 上升 10.94% / 9.28%，框外非目标漂移 Outside MAE 恶化约 22×–29×（0.000163 → 0.004701，Table 3(a) &amp; 19, p. 8, 24），正式集闭口 MAE 亦变差 3.30%（VRoid）与 4.31%（Genshin）（Table 3(b), p. 8）。</p></li>
+</ul>
+<h3 id="机制-3-跨参考回放损失与三阶段梯度路由" data-title="机制 3：跨参考回放损失与三阶段梯度路由">机制 3：跨参考回放损失与三阶段梯度路由<a class="anchor no-math" href="#机制-3-跨参考回放损失与三阶段梯度路由" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：训练时为同一角色构造四种初始表情参考（中性、最大张口、最大径向、组合张口）配对相同目标控制状态，用冻结初始模型 \(\mathcal{F}_{\text{init}}\) 在中性参考 \(R_0\) 上的控制差分响应作为锚点，通过回放损失 \(\mathcal{L}_{\text{rep}}\) 约束任意参考 \(R_a\) 的响应一致性（Sec. 4.5, Eq. 10, p. 6; Sec. A.7, Eqs. 14–15, p. 13）：</p>
+<div class="math-block">$$\mathcal{L}_\Delta = \ell_{\text{face}}\!\left(\Delta \mathcal{F}(R_a, p),\, \Delta \mathcal{F}_{\text{init}}(R_0, p)\right), \quad \mathcal{L}_{\text{global}} = 0.2(\mathcal{L}_o + \mathcal{L}_a + \mathcal{L}_e) + 0.4\mathcal{L}_{\text{rep}}$$</div>
+<p>优化按“预训练并冻结 \(\phi\) → 冻结 \(\theta\) 预热 \(\psi\) → 联合训练 \((\theta, \psi)\) 16k 步（仅向 \(\psi\) 路由额外口部闭口损失 \(L_{\text{mouth-extra}}\)）→ 冻结 \(E_\theta\) 执行 2,000 步全模块原生光栅精调”推进（Sec. A.7, Eq. 16, p. 14）。</p></li>
+<li><p><strong>去掉后的影响</strong>：跳过最后 2,000 步原生精调（对比 <code>Parent</code> 与 <code>Ref2Light</code>），VRoid 头身 LPIPS 恶化 8.38%（0.2093 → 0.1918）、Nat-RMSE 恶化 6.70%（0.1268 → 0.1183），Genshin 零样本头身 LPIPS 恶化 7.59%（Table 12, p. 21; Sec. B.4, p. 15）。</p></li>
+</ul>
+<hr>
+<h2 id="四-实验如何回答问题" data-title="四、实验如何回答问题">四、实验如何回答问题<a class="anchor no-math" href="#四-实验如何回答问题" aria-label="本节链接">#</a></h2>
+<p>论文在 418 个 VRoid 训练角色上训练单一权重，在无重叠的 48 个 VRoid 角色与 22/24 个零样本 Genshin 角色上评测 40 视点（\(540\times 960\)）与 \(1440\times 2560\) 原生光栅，并在单卡 RTX 5090 Laptop GPU（24 GB）测量延迟与显存（Sec. 5.1, p. 6; Sec. B.1, p. 14）。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>实验问题</th><th>对照与指标</th><th>观察结果</th><th>它改变了什么理解</th><th>原文位置</th></tr></thead>
+<tbody>
+<tr><td>1. 单图多视角与原生光栅精度如何？</td><td>对比 THA4+Fixed / THA4+Depth / LHM-1B / CharacterGen 的 FG-PSNR、SSIM、LPIPS、Nat-RMSE</td><td>VRoid 头身任务上，Ref2Light 在全部 6 项指标领先（FG-PSNR <strong>16.826</strong>、LPIPS <strong>0.1918</strong>、Nat-RMSE <strong>0.1183</strong>），LPIPS 较 4 基线降 20.12%–55.62%；零样本 Genshin 上 Nat-RMSE 降 16.84%–30.44%，但 <code>THA4 + Depth</code> 的 Genshin LPIPS 更低（0.3275 vs 0.3489）</td><td>证实域内多视角与原生光栅全面胜出，但跨域到复杂服饰二次元（Genshin）时感知锐度仍逊于“2D 动画+单目深度”</td><td>Table 1, p. 7; Table 4 &amp; 10, p. 16, 20</td></tr>
+<tr><td>2. 实时吞吐、显存与切换开销能否支撑交互？</td><td>RTX 5090 Laptop 上测同步帧率、峰值分配显存与角色切换耗时</td><td>全动作优化路径达 <strong>34.02–40.09 FPS</strong>、峰值分配显存 <strong>1.226 GiB</strong>（LHM-1B 为 15.47 FPS / 12.894 GiB；BF16 THA4 为 13.60 FPS）；热启动切换 8 个预对齐角色中位耗时 <strong>0.661 s</strong>；直接原生采样仅 0.630 ms（比展开 40 视点快 3.42×）</td><td>证明消费级移动显卡即可跑通 2K 级原生光栅实时交互与亚秒级换角，且显存优势显著</td><td>Table 2, p. 8; Table 7–9, p. 19; Sec. B.8, p. 18</td></tr>
+<tr><td>3. 全局-局部控制解耦是否真正必要？</td><td>匹配 2,000 步精调的 <code>Monolithic</code> 对照，测闭口 Change MAE、框外 Outside MAE 与帧率</td><td>正面/转头闭口 Change MAE 降 <strong>10.94% / 9.28%</strong>，非目标 Outside MAE 降 <strong>96.52% / 95.56%</strong>（9/9 身份胜出）；固定全局姿态时局部更新提速至 <strong>78.64 FPS</strong>（Monolithic 59.39 FPS）；但 Monolithic 全动作更快（59.18 FPS）且全帧均值略高</td><td>揭示了清晰权衡：解耦牺牲了一定全动作吞吐和极微小全帧均值，换取了决定交互观感的非目标稳定性和闭口精度</td><td>Table 3, p. 8; Table 12–14 &amp; 19–20, p. 21, 24</td></tr>
+<tr><td>4. 角锚点数量 \(K\) 如何取舍？</td><td>64 身份解码器恢复消融，\(K \in \{6, 12, 20, 40\}\) 对比 LPIPS、Nat-RMSE、eager FPS 与显存</td><td>\(K\) 从 12 增至 40 时 LPIPS 由 0.1903 降至 0.1736，但 eager FPS 由 22.88 降至 16.15、显存翻倍多（1.077→2.484 GiB），且 Nat-RMSE 在 \(K=20\)（0.1149）后于 \(K=40\) 轻微回升（0.1160）</td><td>说明在固定优化预算下，并非锚点越多越好；\(K=12\) 处于视差保真与实时显存的拐点</td><td>Sec. 5.5, p. 8; Table 15–17, p. 22–23</td></tr>
+</tbody></table></div>
+<figure class="paper-fig"><img decoding="async" src="assets/Zhang-2026-Ref2Light/fig4_comparison.png" alt="Fig. 4 VRoid 与 Genshin 多视角定性对比" loading="lazy"><figcaption>图 3（原文 Fig. 4, p. 7）：VRoid（域内）与 Genshin（零样本跨域）左、中、右三视角对比。<code>THA4 + Fixed Plane</code> 缺少深度视差，<code>LHM-1B</code> 与 <code>CharacterGen + Rig</code> 出现明显的五官与轮廓失真，Ref2Light 在三视角下保持了立绘身份与立体一致性。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Zhang-2026-Ref2Light/fig7_real_display.png" alt="Fig. 7 物理光场屏样机实拍效果" loading="lazy"><figcaption>图 4（原文 Fig. 7, p. 17）：物理柱透镜光场屏样机左、中、右三位置实拍。上行为零样本跨域角色（Character A），下行为域内未见角色（Character B），展示了实际光学呈现下的视角变化。</figcaption></figure>
+<hr>
+<h2 id="五-理解校正" data-title="五、理解校正">五、理解校正<a class="anchor no-math" href="#五-理解校正" aria-label="本节链接">#</a></h2>
+<ol>
+<li><p><strong>论文最有力地证明了什么？</strong><br>
+针对风格化二次元角色，在已知单屏标定参数的前提下，将“静态身份缓存 + \(K=12\) 角锚点混合搬运-合成 + 反向对应场局部精修 + 可微三线性子像素采样”串联起来，可以绕过逐角色 3D 重建与 40 视点全分辨率渲染，在消费级显卡上以 34–40 FPS 和 1.23 GiB 显存输出高质量原生光栅，同时把局部表情驱动的非目标漂移压低 95% 以上（Table 1–3, p. 7–8）。</p></li>
+<li><p><strong>一个重要适用边界</strong>：<br>
+模型高度依赖<strong>纯黑背景、严格正面 A-pose 的二次元立绘输入</strong>，训练域仅 418 个 VRoid 角色，评测的头身旋转幅度也较窄（头部偏航 \(\pm 10^\circ\)、身体偏航 \(\pm 6^\circ\)，Sec. B.1, p. 14），且网络输出绑死单一块标定屏 \(\kappa\)（\(1440\times 2560, V=40, \sim 40^\circ\)）。跨域到更复杂的 Genshin 角色时，感知指标 LPIPS 仍落后于 <code>THA4 + Depth</code>（0.3489 vs 0.3275），且尚未在写实真人肖像、大角度转身或动态背景上验证。</p></li>
+<li><p><strong>最影响理解的证据缺口</strong>：<br>
+物理样机验证仅展示了 2 个角色的 3 角度实拍照片（Fig. 7, p. 17），既未给出<strong>真实屏幕型号/光栅参数/拍摄条件</strong> <span class="tag tag-missing">原文未给出</span>，也未开展<strong>真人裸眼观看的主观立体感与视觉舒适度评测</strong>（Sec. B.14 明确注明 EPI 指标不度量几何视差、光学串扰或舒适度，p. 23）；此外，16k 预训练阶段流场/直接色监督的独立消融缺失（Table 11 &amp; 18 仅在 2,000 步恢复期移除，结果反向略优），且连续轨迹评测中 Ref2Light 的面部时间变化 MAE（0.00423 vs 0.00133）与相邻视角变化 MAE 均高于 <code>THA4 + Fixed</code>（Table 6, p. 18）。</p></li>
+<li><p><strong>读者最容易产生的误解</strong>：<br>
+容易把 Ref2Light 误解为“隐式重建了一个通用 3D 角色，可以换任意光场屏或任意角度自由观察”。实际上，它并不重建显式 3D 几何，而是面向固定 \(40^\circ\) 观看视锥与固定屏幕标定 \(\kappa\) 学习的 2D 角锚点神经渲染器；更换屏幕光栅参数或超出窄视锥角度时，锚点布局与原生精调均需重新适配。</p></li>
+</ol>
+<hr>
+<h2 id="六-继续思考与技术联想" data-title="六、继续思考与技术联想">六、继续思考与技术联想<a class="anchor no-math" href="#六-继续思考与技术联想" aria-label="本节链接">#</a></h2>
+<ol>
+<li><p><strong>与本库显式 3D 光场渲染路线的互补定位</strong> <span class="tag tag-rel">原文关系</span> <span class="tag tag-assoc">分析联想</span>：本库已收录的 <code>Yang-2024-DirectL</code> 与 <code>Sim-2026-CoherentRaster</code> 均解决“已有 3D 场景（NeRF / 3DGS）如何绕过全视点渲染高效出图”，而 <code>Song-2025-EYE3</code> 解决“单图静态补全为裸眼 3D”；Ref2Light 则补上了“单图动态交互角色”这一环——用稀疏角锚点体 \(A^*\) + 三线性子像素采样，把显示原生思想从渲染层前推到了生成层。</p></li>
+<li><p><strong>用神经锚点体衔接显示无关中间表示（如 MPI）</strong> <span class="tag tag-assoc">分析联想</span> <span class="tag tag-clue">待查外部线索</span>：当前 Ref2Light 的 \(K=12\) 锚点与最终 2,000 步原生精调绑定了特定屏幕标定 \(\kappa\)；若借鉴本库 <code>Kim-2026-G2LF</code> 的“显示无关多平面图像（MPI）”思想，将解码器输出改为显示无关的轻量层表示，再由可微光学采样器对接不同分辨率/视点数屏幕，有望解决跨屏泛化问题。</p></li>
+<li><p><strong>写实人类与大角度姿态的混合先验扩展</strong> <span class="tag tag-assoc">分析联想</span> <span class="tag tag-clue">待查外部线索</span>：当角色从标准 A-pose 动漫扩展到任意姿态写实人像时，纯 2D 反向偏移场在大幅度自遮挡下容易失效；结合轻量前馈 3D 先验（或双目/多视角视频先验，如同期 <code>Sun-2026-StereoWorldModel</code> 的几何引导思路）提供粗几何对应，再保留 Ref2Light 的反向对应场局部精修与直接子像素采样，可能是兼顾泛化与实时性的可行方向。</p></li>
+</ol>
+<hr>
+<h2 id="七-学习回收" data-title="七、学习回收">七、学习回收<a class="anchor no-math" href="#七-学习回收" aria-label="本节链接">#</a></h2>
+<h3 id="应记住的三个洞见" data-title="应记住的三个洞见">应记住的三个洞见<a class="anchor no-math" href="#应记住的三个洞见" aria-label="本节链接">#</a></h3>
+<ol>
+<li><p><strong>跳过全视点渲染，以稀疏角锚点 + 可微三线性采样直出原生光栅</strong>：针对传统光场屏渲染全部 \(V=40\) 张全分辨率图的高冗余，仅预测 \(K=12\) 个有序角锚点并用无参数 FP32 三线性采样直接查询每个物理子像素，使采样阶段提速 3.42× 且打通了原生光栅端到端梯度。</p></li>
+<li><p><strong>复用反向对应场实现无 3D 网格的跨视角面部追踪</strong>：针对全局单解码器耦合姿态与表情导致的非目标漂移，利用全局解码器已输出的反向偏移场 \(g+U_k\) 匹配入库缓存的源 UV 范围 \(\Omega_r\)，在 2D 锚点空间完成全视角器官追踪与软掩膜写回，使非目标变化误差降低 95.6%–96.5%。</p></li>
+<li><p><strong>混合纹理搬运-补全与姿态感知闭口残差决定实用质量</strong>：通过不相交双掩膜（\(M_f, M_d\)）监督“可见区拷贝 + 新露区合成”保住二次元锐利线条，并以 \((1-t)\) 加权的零初始化闭口残差头 \(H_\psi\) 专门修正转头闭口偏差，兼顾了画质与表情精准度。</p></li>
+</ol>
+<h3 id="方法因果链" data-title="方法因果链">方法因果链<a class="anchor no-math" href="#方法因果链" aria-label="本节链接">#</a></h3>
+<div class="code-wrap"><pre><code class="language-text">单张 2D 立绘交互式裸眼 3D 面临三难：2D 动画无视差 / 3D 重建换角慢 / 全 V 视点渲染冗余大
+→ 共享编码器 E_θ 一次缓存 6 尺度静态身份特征 F（亚秒级换角），解码器 D_θ 仅预测 K=12 角锚点
+→ 采用反向偏移搬运 W_k + 直接补全 D_k 融合，并用不相交掩膜 (M_f, M_d) 与跨参考回放防止表情泄漏
+→ 复用反向对应场 g+U_k 动态追踪各视角眼/口/眉框 B，软掩膜局部精修 + 姿态闭口修正头 H_ψ 消除非目标漂移
+→ 可微三线性子像素采样 S_κ 直接从 12 锚点查表生成 1440×2560 原生光栅（34–40 FPS, 1.23 GiB）并反传原生监督
+→ 适用边界：仅限纯黑背景 A-pose 二次元、窄头身转角（±10°/±6°）、绑定单屏标定 κ、缺真人主观观看评测</code></pre></div>
+<h3 id="自测问题" data-title="自测问题">自测问题<a class="anchor no-math" href="#自测问题" aria-label="本节链接">#</a></h3>
+<ol>
+<li><strong>为什么 Ref2Light 不直接训练一个网络输出 \(1440 \times 2560\) 的原生交织光栅，也不渲染全部 \(V = 40\) 张视点图？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>原生交织光栅中物理相邻的 RGB 子像素对应完全不同的观看方向，缺乏空间局部性，直接回归属于病态优化；而渲染全部 40 张全分辨率视点图在计算与显存上严重冗余（\(K=40\) 时显存 2.484 GiB、帧率大降）。折中方案是在视角空间仅生成 \(K=12\) 个局部连贯的角锚点，再通过无参数可微三线性采样一步完成视角插值与子像素交织。</p></div></details></li>
+<li><strong>在推理期没有 3D 网格也不运行每帧人脸检测器的前提下，Ref2Light 如何跨 12 个视角追踪转头后的眼睛、嘴巴和眉毛？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>在角色入库初始化阶段，先用中性控制生成中性锚点 \(\bar{A}_k\) 与反向偏移 \(\bar{U}_k\)，运行一次 MediaPipe 检测面部框，并利用 \(\bar{U}_k\) 将框内像素投影回参考画布 \(C\)，缓存各器官的规范源 UV 20%–80% 分位范围 \(\Omega_r\)。实时驱动时，只需在每个角锚点上找出满足 \(g(x)+U_k(x) \in \Omega_r\) 的像素质心即可定位移动后的器官框 \(b_r^k\)。</p></div></details></li>
+<li><strong>与把全部 14 维控制交给单一全局解码器的 <code>Monolithic</code> 基线相比，Ref2Light 的全局-局部解耦换来了什么，又付出了什么代价？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>换来了显著的局部控制精度与非目标稳定性：9 身份诊断中正面/转头闭口 Change MAE 降低 10.94%/9.28%，框外非目标漂移 Outside MAE 降低 96.52%/95.56%，且固定全局姿态时局部表情更新加速至 78.64 FPS（vs 59.39 FPS）。代价是全动作驱动帧率从 59.18 FPS 降至 34.02 FPS、分配显存从 0.751 GiB 增至 1.226 GiB，且全帧静态/头身重建指标均值比 <code>Monolithic</code> 略低微弱幅度。</p></div></details></li>
+</ol>
+<h3 id="原文速查" data-title="原文速查">原文速查<a class="anchor no-math" href="#原文速查" aria-label="本节链接">#</a></h3>
+<details><summary>展开原文关键参数、图表与未给出信息速查</summary><div class="details-body"><ul>
+<li><p><strong>显示与输入规格（Sec. 4 &amp; 5.1, p. 4, 6; Table 23, p. 25）</strong>：输入 \(512 \times 512\) 严格正面 A-pose 立绘（睁眼、张口 0.75、纯黑背景）；控制向量 \(p \in \mathbb{R}^{14}\)；物理视角 \(V = 40\)（\(540 \times 960\)），角锚点 \(K = 12\)（覆盖 \(39.9692^\circ\) 水平视锥，方位角 \(-19.985^\circ\) 至 \(+19.985^\circ\)）；原生光栅 \(1440 \times 2560\)。</p></li>
+<li><p><strong>训练配置（Sec. 4.5, p. 6; Sec. A.7, p. 14）</strong>：418 个 VRoid 训练身份；三阶段预训练（16k 步联合优化 \(\theta,\psi\)）+ 2,000 步冻结 \(E_\theta\) 原生光栅精调（每步采样 24,576 原生像素，全帧/下身/眼/口比例 3:1:1:1，前景/背景权重 4/0.2，AdamW <code>lr=1e-5</code>）。</p></li>
+<li><p><strong>主精度表（Table 1 &amp; 4, p. 7, 16）</strong>：VRoid（\(N=48\)）头身任务 Ref2Light <code>PSNR 18.911 / FG-PSNR 16.826 / SSIM 0.8390 / LPIPS 0.1918 / Nat-RMSE 0.1183 / Nat-MAE_FG 0.0733</code>；Genshin（\(N=22\)）头身任务 <code>PSNR 13.784 / FG-PSNR 11.133 / SSIM 0.6817 / LPIPS 0.3489 / Nat-RMSE 0.2026</code>（<code>THA4+Depth</code> LPIPS <code>0.3275</code>）。</p></li>
+<li><p><strong>速度与显存（RTX 5090 Laptop 24 GB，Table 2, 7–9, 14, p. 8, 19, 21）</strong>：优化路径 34.02–40.09 FPS（头身 40.09 FPS / 24.94 ms，全动作 34.02 FPS / 29.39 ms，纯局部 78.64 FPS / 12.72 ms），峰值分配显存 1.226 GiB（保留 2.516 GiB）；热切换中位 0.661 s（GPU 编码 9.287 ms）；直接原生采样 0.6298 ms / 0.0412 GiB（vs 展开 40 视角 2.1568 ms / 0.2736 GiB）。</p></li>
+<li><p><strong>关键图表索引</strong>：<code>Fig. 2 (p. 4)</code> 四阶段管线；<code>Fig. 3 (p. 7)</code> 40 视角 LPIPS 曲线；<code>Fig. 4 (p. 7)</code> 多视角定性对比；<code>Fig. 5 (p. 8)</code> 局部面部控制；<code>Fig. 6 (p. 16)</code> 原生光栅误差图；<code>Fig. 7 (p. 17)</code> 物理样机实拍；<code>Fig. 9 (p. 22)</code> 消融定性对比。</p></li>
+<li><p><strong>原文未给出信息</strong>：物理光场屏样机的具体型号、光栅光学参数（节距、倾角、串扰率）与实拍相机参数；16k 步主预训练的总训练时长、GPU 型号与批量大小；真人裸眼观看主观评测结果；各模块精确参数量 <span class="tag tag-missing">原文未给出</span>。</p></li>
+</ul></div></details>
   </article>
 </main>
 <aside class="toc-col"><div class="toc-title">本页目录</div><nav id="toc"></nav></aside>

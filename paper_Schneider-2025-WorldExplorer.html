@@ -432,42 +432,138 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
     </div>
   </div>
   <article>
-<div class="kicker"><span class="kicker-code research">研究求解</span><span>Schneider-2025-WorldExplorer</span><span class="kicker-dot"></span><span>加入于 2026-11-30</span><span class="kicker-dot"></span><span>约 3 分钟阅读</span></div>
+<div class="kicker"><span class="kicker-code research">研究求解</span><span>Schneider-2025-WorldExplorer</span><span class="kicker-dot"></span><span>加入于 2026-11-30</span><span class="kicker-dot"></span><span>约 11 分钟阅读</span></div>
 <h1 id="worldexplorer-towards-generating-fully-navigable-3d-scenes-学习型精读" data-title="WorldExplorer: Towards Generating Fully Navigable 3D Scenes：学习型精读">WorldExplorer: Towards Generating Fully Navigable 3D Scenes：学习型精读<a class="anchor no-math" href="#worldexplorer-towards-generating-fully-navigable-3d-scenes-学习型精读" aria-label="本节链接">#</a></h1>
 <blockquote class="meta" data-label="文献信息"><p><strong>稳定 ID</strong>：<code>Schneider-2025-WorldExplorer</code><br>
 <strong>文献体裁</strong>：<code>研究求解型 (research)</code><br>
-<strong>作者 / 机构 / 载体 / 年份</strong>：Manuel-Andreas Schneider、Lukas Höllein、Matthias Nießner / 慕尼黑工业大学 / <em>SIGGRAPH Asia Conference Papers</em>, 2025<br>
+<strong>作者 / 机构 / 载体 / 年份</strong>：Manuel-Andreas Schneider（共一）, Lukas Höllein（共一）, Matthias Nießner（慕尼黑工业大学） / <em>SIGGRAPH Asia 2025 Conference Papers</em>（arXiv:2506.01799v2, 2025, pp. 1–18, DOI: <code>10.1145/3757377.3763946</code>）<br>
 <strong>源文件</strong>：<span class="pdf-link" title="原 PDF 仅保存在本地，不随在线笔记公开">原 PDF 仅本地保存</span><br>
-<strong>阅读目的</strong>：看清“生成视角图 → 训练 3DGS”这条路线的真实实现，包括输入、监督信号和计算代价。<br>
-<strong>证据说明</strong>：页码指 PDF 页码；面向光场显示的推演单独说明。</p></blockquote>
+<strong>阅读目的</strong>：理解文本生成“可大幅度自由漫游的 3D 场景”为何在全景图与单轨迹视频路线上受阻，拆解“全景骨架 + 多短轨迹自回归视频生成 + 跨轨迹场景记忆与防碰撞 + VGGT 对齐 3DGS 重建”的完整方法与算力代价。<br>
+<strong>证据说明</strong>：正文页码锚定 PDF 页码（p. 1–18，含补充材料 Appendix A–G）；“合理重建”和“分析联想”均作标示，不等同于作者原话。</p></blockquote>
 <hr>
-<h2 id="研究问题" data-title="研究问题">研究问题<a class="anchor no-math" href="#研究问题" aria-label="本节链接">#</a></h2>
-<p>一段沿单条相机轨迹生成的视频，只约束轨迹经过的位置。若观众走到旁边、绕到物体后方，未覆盖区域容易变形。WorldExplorer 用多条短轨迹探索同一场景，把生成帧转成带相机姿态的训练图，再优化一个可自由移动视点的 3DGS（Fig. 1–2，PDF p. 1、3）。这篇论文回答了我们此前讨论的关键疑问：<strong>视频生成模型与 3DGS 可以通过“多视角图像及其相机位姿”衔接</strong>。</p>
-<figure class="paper-fig"><img decoding="async" src="assets/Schneider-2025-WorldExplorer/fig2_pipeline.png" alt="WorldExplorer 方法总览" loading="lazy"><figcaption>图 1（原文 Fig. 2，PDF p. 3）：文本生成初始场景、多轨迹视频扩展视角、VGGT 点云初始化与 3DGS 优化。</figcaption></figure>
-<h2 id="三阶段管线" data-title="三阶段管线">三阶段管线<a class="anchor no-math" href="#三阶段管线" aria-label="本节链接">#</a></h2>
+<h2 id="一-进入问题现场" data-title="一、进入问题现场">一、进入问题现场<a class="anchor no-math" href="#一-进入问题现场" aria-label="本节链接">#</a></h2>
+<p>从单段文本自动生成可供用户自由走动、绕物体观察的 3D 虚拟世界，是 AR/VR、游戏与影视资产生产的核心诉求（Sec. 1, p. 1–2）。2024–2025 年间，该领域形成了三条主流技术路线，但在<strong>离开场景中心、进行大幅度视角探索（navigation beyond centered perspectives）</strong>时均暴露出明确瓶颈（Sec. 1, p. 2; Sec. 4.1, p. 5–7）：</p>
+<ul>
+<li><p><strong>全景图转 3D（Panorama-to-3D，如 DreamScene360 [Zhou et al. 2024]、LayerPano3D [Yang et al. 2024b]）</strong>：在场景中心环视效果良好，但单张全景图缺乏被遮挡区域（例如沙发或桌子背面）的多视角观测，一旦相机远离中心或绕物体观察，就会暴露大面积空洞与几何拉伸（Sec. 1, p. 2; Sec. 4.1, p. 5）。此外，现有文生全景模型倾向于生成单一均质房间，空间多样性受限（Sec. 3.2, p. 3; Fig. 8, p. 13）。</p></li>
+<li><p><strong>迭代式文生图反投影（Iterative T2I Lifting，如 Text2Room [Höllein et al. 2023]、WonderWorld [Yu et al. 2024a]）</strong>：按“渲染—单目深度估计—2D 补图—反投影”循环扩展场景，虽能走出中心点，但逐帧拼接高度依赖单目深度精度，深度误差不断累积，导致物体几何被拉扯变形（Sec. 1, p. 2; Sec. 4.1, p. 5）。</p></li>
+<li><p><strong>单条长轨迹相机控制视频扩散（Camera-Guided Video Diffusion，如 FlexWorld [Chen et al. 2025b]、SEVA [Zhou et al. 2025]）</strong>：视频扩散自带连续运动的世界先验，能生成局部合理的物体三维结构；但试图用<strong>一条连续长轨迹</strong>走遍整个 \(360^\circ\) 场景时，既难以事先规划不撞墙的路径（因为尚未生成场景内容），又会因上下文窗口有限而在重访旧区域时发生<strong>灾难性遗忘（catastrophic forgetting）</strong>与高频闪烁，最终在 3DGS 重建中产生重影家具和悬浮伪影（Sec. 3.3, p. 4; Sec. 4.1, p. 7; Fig. 9, p. 13）。</p></li>
+</ul>
+<p>换言之，仅靠把单条视频轨迹拉长或调高引导系数，并不能解决“全局拓扑覆盖”与“跨区域 3D 一致性”的双重难题。</p>
+<hr>
+<h2 id="二-跟随思路演化" data-title="二、跟随思路演化">二、跟随思路演化<a class="anchor no-math" href="#二-跟随思路演化" aria-label="本节链接">#</a></h2>
+<p>WorldExplorer 的求解思路可以概括为“先立全局 \(360^\circ\) 骨架 → 再拆成 32 条局部短轨迹防碰撞探索 → 用跨轨迹场景记忆锁住全局一致 → 最后用前馈点云对齐初始化 3DGS”（Fig. 2, p. 3）。</p>
+<figure class="paper-fig"><img decoding="async" src="assets/Schneider-2025-WorldExplorer/fig2_pipeline.png" alt="Fig. 2 WorldExplorer 三阶段整体管线" loading="lazy"><figcaption>图 1（原文 Fig. 2, p. 3）：WorldExplorer 三阶段流程。左：用 Flux 生成 4 个正交方向初始图并经单目深度投影与补图扩展为 8 视角全景骨架；中：基于相机控制视频扩散沿预设短轨迹迭代探索，通过场景记忆采样条件帧并剔除撞墙近景帧；右：用 VGGT 估计点云并与已知相机刚性对齐，最终优化出可实时自由漫游的 3DGS 场景。</figcaption></figure>
+<h3 id="转折-1-用-4-4-拼接全景骨架替代单图起步-锚定全局布局与多样性" data-title="转折 1：用 4+4 拼接全景骨架替代单图起步，锚定全局布局与多样性">转折 1：用 4+4 拼接全景骨架替代单图起步，锚定全局布局与多样性<a class="anchor no-math" href="#转折-1-用-4-4-拼接全景骨架替代单图起步-锚定全局布局与多样性" aria-label="本节链接">#</a></h3>
+<p>视频扩散从单张图向四周“凭空想象”完整房间非常困难：引导系数低则画面简陋，引导系数高则过饱和且前后不一致（Sec. 4.3, p. 7）。</p>
+<p><strong>论文的选择</strong>：引入<strong>全景初始化（Panorama Initialization）</strong>作为场景骨架（Sec. 3.2, p. 3）。先用文生图模型 Flux [Labs 2023] 生成 4 张互不重叠、朝向 \(0^\circ, 90^\circ, 180^\circ, 270^\circ\)（可分别指定不同房间前缀，如客厅、厨房、书房、卧室）的初始图；再用 Depth Anything V2 [Yang et al. 2024a] 将其反投影为点云，泼溅渲染到 \(45^\circ, 135^\circ, 225^\circ, 315^\circ\) 四个过渡视角并用 Flux 补全空洞，得到完整的 8 视角 \(360^\circ\) 场景骨架 \(\{I_i\}_{i=1}^8\)（Eq. 1, p. 3）。</p>
+<ul>
+<li><p><strong>为什么有效</strong>：把“从零凭空生成陌生区域”降维为“围绕已知 \(360^\circ\) 边界做局部补全与深入探索”，既提升了场景布局可控性（甚至可以把两个房间前缀改为“墙/窗”生成 L 形布局，Appendix F, Fig. 11, p. 14–15），又为后续所有视频提供了固定的全局视觉锚点。</p></li>
+</ul>
+<h3 id="转折-2-将单条长漫游拆解为-32-条预设短轨迹-并引入深度截断防碰撞" data-title="转折 2：将单条长漫游拆解为 32 条预设短轨迹，并引入深度截断防碰撞">转折 2：将单条长漫游拆解为 32 条预设短轨迹，并引入深度截断防碰撞<a class="anchor no-math" href="#转折-2-将单条长漫游拆解为-32-条预设短轨迹-并引入深度截断防碰撞" aria-label="本节链接">#</a></h3>
+<p>既然无法在内容尚未生成时提前规划一条不撞墙的全局长路径，作者干脆反其道而行之：<strong>放弃单条长轨迹，改用多条互不依赖的局部短轨迹</strong>（Sec. 3.3, p. 4）。从 8 张初始全景图各自出发，固定执行 4 条预设轨迹——直进缩放（zoom-in，44 帧）、左绕（134 帧）、右绕（134 帧）以及抬升俯视（up，44 帧）——共顺序生成 \(8 \times 4 = 32\) 段短视频（Sec. 3.3, p. 4; Sec. 4, p. 5）。</p>
+<ul>
+<li><p><strong>为什么有效</strong>：由于短轨迹彼此解耦，即使某一条预设轨迹撞进了刚生成的墙面或拱门，也<strong>不会污染或中断下一条轨迹的起点</strong>（Sec. 3.3, p. 4; Sec. 4.3, p. 7）。为了防止撞墙后的退化近景帧进入 3DGS 训练，作者在每段视频生成完毕后，用 Video Depth Anything [Chen et al. 2025a] 估计归一化深度，计算画面中心 \(20\%\) 裁剪框内的平均深度 \(\bar{d}_t\)；一旦首次出现 \(\bar{d}_{t^*} &lt; 0.4\)，即果断丢弃该帧及之后的全部帧（Sec. 3.3, Eqs. 2–3, p. 4）。</p></li>
+</ul>
+<blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：把场景拆成 32 段独立的短轨迹虽然解决了路径规划与碰撞传播，但立刻带来一个新麻烦：如果第 12 条轨迹只看自己内部的前几帧作为条件，当它绕到第 3 条轨迹已经画过的那张沙发旁边时，很可能会画出一张完全不同的沙发。你会如何为视频扩散模型设计“跨轨迹记忆”机制，在有限的 13 帧条件预算内兼顾全局布局与局部细节一致？</p></blockquote>
+<h3 id="转折-3-设计-8-固定全景-5-跨轨迹动态检索-的场景记忆" data-title="转折 3：设计“8 固定全景 + 5 跨轨迹动态检索”的场景记忆">转折 3：设计“8 固定全景 + 5 跨轨迹动态检索”的场景记忆<a class="anchor no-math" href="#转折-3-设计-8-固定全景-5-跨轨迹动态检索-的场景记忆" aria-label="本节链接">#</a></h3>
+<p><strong>论文的选择</strong>：基于 SEVA [Zhou et al. 2025] 的两阶段视频生成架构（先以 21 帧为批次生成关键锚点帧，再插值中间帧），作者为每个 21 帧批次分配固定的 <strong>13 帧条件槽位</strong>（Sec. 3.3, Fig. 3, p. 4–5）：</p>
+<figure class="paper-fig"><img decoding="async" src="assets/Schneider-2025-WorldExplorer/fig3_scene_memory.png" alt="Fig. 3 基于场景记忆的条件视频生成机制" loading="lazy"><figcaption>图 2（原文 Fig. 3, p. 4）：场景记忆机制。每条轨迹分批生成 21 帧，每批固定填入 8 张初始全景图（绿色）以锚定全局布局，其余 5 帧（灰色）按相机旋转相似度从跨轨迹历史记忆库中动态检索；每条轨迹生成后跳过与初始图过于相似的前 2 帧（斜纹），将其余帧写入记忆库供后续轨迹复用。</figcaption></figure>
+<ul>
+<li><p><strong>前 8 帧固定</strong>：始终填入初始 \(360^\circ\) 全景骨架 \(\{I_i\}_{i=1}^8\)，确保模型在任意位置都能“看见”整个场景的宏观结构；</p></li>
+<li><p><strong>后 5 帧动态检索</strong>：不再局限于当前轨迹内部（这是原版 SEVA 的做法），而是在<strong>此前所有已生成轨迹</strong>的历史库中，按相机旋转相似度挑出距当前 21 帧最近的 top-5 视角，同时剔除与当前起始全景图方向正对相反的相机；每条轨迹完成后，跳过与初始全景高度重合的前 2 帧，把其余帧写入场景记忆（Sec. 3.3, p. 4）。</p></li>
+</ul>
+<p>可以把这一步理解为<strong>为无状态的视频扩散模型外挂了一套带空间索引的 KV 检索缓存（retrieval-augmented memory）</strong>（合理重建），它与长文本大模型中“固定系统提示词（8 张全景）+ 动态检索局部上下文（5 张近邻历史帧）”的思路同构 <span class="tag tag-assoc">分析联想</span>。</p>
+<blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：32 条轨迹跑完后，系统拿到了 1,500–2,500 张 \(576 \times 576\) 的有位姿图像。如果要把它们融合成实时可漫游的 3DGS，直接像传统流程那样跑 COLMAP 恢复稀疏点云会遇到什么工程障碍？如果改用前馈多视角几何模型（如 VGGT）预测点云，又必须补做哪一步才能和预设相机位姿严丝合缝？</p></blockquote>
+<h3 id="转折-4-用-vggt-点云-相机包络刚性尺度对齐-绕开-colmap-瓶颈重建-3dgs" data-title="转折 4：用 VGGT 点云 + 相机包络刚性尺度对齐，绕开 COLMAP 瓶颈重建 3DGS">转折 4：用 VGGT 点云 + 相机包络刚性尺度对齐，绕开 COLMAP 瓶颈重建 3DGS<a class="anchor no-math" href="#转折-4-用-vggt-点云-相机包络刚性尺度对齐-绕开-colmap-瓶颈重建-3dgs" aria-label="本节链接">#</a></h3>
+<p>传统 3DGS 依赖 COLMAP 做运动恢复结构（SfM）来获得初始点云，但在 1,500–2,500 张合成图上跑 COLMAP 耗时极长且易受生成帧微小不一致干扰（Sec. 3.4, p. 5）。</p>
+<p><strong>论文的选择</strong>：改用前馈几何基础模型 <strong>VGGT [Wang et al. 2025a]</strong> 直接从全部生成图预测稀疏点云（降采样至 200K 点），再通过第一帧相机位姿求刚性变换 \(\pi_t = \pi_1 \hat{\pi}_1^{-1}\)、通过相机中心包围盒长度比求全局缩放因子 \(s\)，将 VGGT 坐标系下的点云精确对齐回已知预设相机坐标系，随后用标准 L1 + SSIM 损失优化 3DGS（Sec. 3.4, Eq. 4, p. 5）。</p>
+<p><strong>代价</strong>：虽然最终 3DGS 支持实时自由漫游，但整个三阶段离线生成耗时高昂——单张 RTX 3090 上平均需要 <strong>7 小时</strong>（其中 32 条视频轨迹占约 96%，每条约 10 分钟；全景初始化约 5 分钟，VGGT + 3DGS 重建约 11 分钟，Sec. 4, p. 5; Table 2, p. 15）。</p>
+<hr>
+<h2 id="三-拆解承重机制" data-title="三、拆解承重机制">三、拆解承重机制<a class="anchor no-math" href="#三-拆解承重机制" aria-label="本节链接">#</a></h2>
+<p>WorldExplorer 的核心质量由以下三个机制承重：</p>
+<h3 id="机制-1-中心裁剪深度掩码防碰撞截断" data-title="机制 1：中心裁剪深度掩码防碰撞截断">机制 1：中心裁剪深度掩码防碰撞截断<a class="anchor no-math" href="#机制-1-中心裁剪深度掩码防碰撞截断" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：某条预设轨迹生成完整视频（44 或 134 帧）→ Video Depth Anything 预测归一化深度序列 \(\hat{\mathbf{D}} \in [0, 1]^{N \times H \times W}\) → 在画面中心 \(20\%\) 宽高区域计算掩码平均深度 \(\bar{d}_t\) → 从首个满足 \(\bar{d}_{t^*} &lt; 0.4\) 的帧起截断丢弃（Sec. 3.3, Eqs. 2–3, p. 4）。</p></li>
+<li><p><strong>核心公式</strong>（Eqs. 2–3, p. 4）：</p>
+<div class="math-block">$$\bar{d}_t = \frac{\sum_{u,v} \mathbf{M}(u,v)\cdot \hat{\mathbf{D}}_t(u,v)}{\sum_{u,v} \mathbf{M}(u,v)}, \qquad \mathbf{M}(u,v)=1 \text{ 当且仅当 } (u,v) \text{ 位于中心 } 20\% \text{ 裁剪框内}$$</div>
+<p>之所以只统计中心 \(20\%\) 区域而非全图平均深度，是因为相机沿墙壁或家具侧方擦肩而过时，图像边缘深度天然很低，全图平均会导致轨迹过早误截断（Sec. 3.3, p. 4）。</p></li>
+<li><p><strong>去掉后的影响</strong>：用户评分的感知质量（PQ）从 4.04 降至 3.77，3D 一致性（3DC）从 4.02 降至 3.42，Inception Score 从 2.27 骤降至 1.89；撞入拱门/墙体处出现明显局部模糊，但未撞墙区域不受波及（Table 1, p. 7; Fig. 5, p. 8）。</p></li>
+</ul>
+<h3 id="机制-2-跨轨迹场景记忆与两阶段锚点条件化" data-title="机制 2：跨轨迹场景记忆与两阶段锚点条件化">机制 2：跨轨迹场景记忆与两阶段锚点条件化<a class="anchor no-math" href="#机制-2-跨轨迹场景记忆与两阶段锚点条件化" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：维护全局记忆库（所有已生成且通过碰撞检测的帧及其外参，跳过每条轨迹前 2 帧）→ 对新轨迹的每个 21 帧锚点批次，拼接 <code>[8 张初始全景图, 5 张跨轨迹旋转最相似且非背向的历史帧]</code> 作为 13 帧条件输入 SEVA → 先生成一致的锚点帧，再由 SEVA 第二阶段插值中间帧（Sec. 3.3, Fig. 3, p. 4–5）。</p></li>
+<li><p><strong>去掉后的影响</strong>：退回 SEVA 仅在单轨迹内检索历史帧（<code>w/o scene-mem</code>）后，不同轨迹对同一交界区域生成出互相矛盾的物体形状与位置，3DGS 优化时相互平均成大面积模糊，用户研究 PQ 从 4.04 暴跌至 <strong>2.61</strong>、3DC 从 4.02 暴跌至 <strong>2.36</strong>（Table 1, p. 7; Fig. 5, p. 8）。</p></li>
+</ul>
+<h3 id="机制-3-vggt-点云刚性缩放对齐与-3dgs-重建" data-title="机制 3：VGGT 点云刚性缩放对齐与 3DGS 重建">机制 3：VGGT 点云刚性缩放对齐与 3DGS 重建<a class="anchor no-math" href="#机制-3-vggt-点云刚性缩放对齐与-3dgs-重建" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：约 1,500–2,500 张 \(576 \times 576\) 过滤后图像 → VGGT 预测点云 \(\hat{\mathbf{P}}_{GS}\) 与相机 \(\hat{\pi}_i\)（降采样至 200K 点）→ 刚性配准加包围盒尺度缩放对齐到预设相机坐标系 → 标准 3DGS 光度 + 结构损失优化（Sec. 3.4, Eq. 4, p. 5）。</p></li>
+<li><p><strong>核心公式</strong>（Sec. 3.4, Eq. 4, p. 5）：</p>
+<div class="math-block">$$\pi_t = \pi_1 \hat{\pi}_1^{-1}, \quad s = \frac{\mathrm{hull}(\{\pi_i\}_{i=1}^N)}{\mathrm{hull}(\{\hat{\pi}_i\}_{i=1}^N)}, \quad \mathbf{P}_{GS} = s \cdot \pi_t \cdot \hat{\mathbf{P}}_{GS}, \quad \mathcal{L} = \frac{1}{N}\sum_{i=1}^N \Big(\lambda_1 |\hat{\mathbf{I}}_i - \mathbf{I}_i| + \lambda_2 (1 - \mathrm{SSIM}(\hat{\mathbf{I}}_i, \mathbf{I}_i))\Big)$$</div>
+<p>该对齐将 VGGT 的任意无尺度世界系精确映射到已知预设相机系，避免 3DGS 训练初期因点云与相机错位而发散。</p></li>
+<li><p><strong>去掉后的影响</strong>：<span class="tag tag-missing">原文未给出</span> 单独消融 COLMAP 对比或无 VGGT 随机初始化的定量数据，但指出 &gt;1K 图像下 COLMAP 运行极慢（Sec. 3.4, p. 5）。</p></li>
+</ul>
+<hr>
+<h2 id="四-实验如何回答问题" data-title="四、实验如何回答问题">四、实验如何回答问题<a class="anchor no-math" href="#四-实验如何回答问题" aria-label="本节链接">#</a></h2>
+<p>论文在多组 LLM 构造的复合室内/跨风格提示词上，对比了 3 大类共 6 个基线（Panorama-to-3D、Iterative T2I Lifting、Camera-Guided Video Diffusion），重点在<strong>远离场景中心的非全景新视角</strong>上评测 CLIP Score（CS）、Inception Score（IS），以及 64 人参与（2,432 条打分，1–5 分）的漫游视频主观评测（PQ、3DC）（Sec. 4, p. 5–7; Appendix B, p. 12）。</p>
 <div class="table-wrap"><table>
-<thead><tr><th>阶段</th><th>输入与处理</th><th>输出</th></tr></thead>
+<thead><tr><th>实验问题</th><th>对照与指标</th><th>观察结果</th><th>它改变了什么理解</th><th>原文位置</th></tr></thead>
 <tbody>
-<tr><td>场景初始骨架</td><td>文生图模型生成朝四个方向的图像；单目深度反投影和补图扩展到八个方向（Sec. 3.2，PDF p. 3）</td><td>粗略的 360° 场景布局</td></tr>
-<tr><td>多轨迹生成</td><td>相机控制视频扩散沿“前进、左、右、上”等预定轨迹生成视频；从既有生成帧中选条件帧作为场景记忆，并剔除撞入物体后的失真帧（Sec. 3.3，PDF p. 4–5）</td><td>约 1,500–2,500 张 576×576 的有位姿图像</td></tr>
-<tr><td>3D 重建</td><td>VGGT 从生成帧估计稀疏点云；将点云对齐到已知相机坐标；用所有图像优化 3DGS（Sec. 3.4，PDF p. 5）</td><td>可实时渲染新视角的静态 3DGS</td></tr>
+<tr><td>1. 远离中心大幅漫游时是否显著优于现有方法？</td><td>非中心新视角的 CS / IS 及 64 人盲评 PQ / 3DC（1–5 分），对比 6 个基线</td><td>OURS 在 CS（<strong>25.94</strong>）、PQ（<strong>4.04</strong>）、3DC（<strong>4.02</strong>）均大幅领先；次优 DreamScene360 主观仅 3.01 / 3.04，FlexWorld 2.89 / 2.71，单轨迹 SEVA 仅 2.51 / 1.91；IS 为 2.27（略低于 FlexWorld 2.31）</td><td>证明在中心之外的自由漫游任务上，全景法缺遮挡几何、单轨迹视频法缺全局记忆，而多短轨迹 + 记忆架构带来跨代际的主观跃升</td><td>Table 1, p. 7; Fig. 4, p. 6</td></tr>
+<tr><td>2. 8 视角全景骨架、场景记忆、碰撞检测谁最关键？</td><td>4 组消融：<code>1 image</code>、<code>4 images</code>、<code>w/o scene-mem</code>、<code>w/o coll-det</code></td><td>去掉全景骨架（1 图/4 图）使 3DC 暴跌至 2.03 / 2.14；去掉跨轨迹记忆使 3DC 跌至 <strong>2.36</strong>（尽管 CS 仍有 25.91）；去掉碰撞检测使 3DC 降至 <strong>3.42</strong>、IS 降至 1.89</td><td>揭示三者分工清晰：8 视角骨架定规模与全局锚点、跨轨迹记忆决定 3D 一致性生死、碰撞检测消除局部撞墙模糊；同时说明 2D 指标 CS 对 3D 模糊极不敏感</td><td>Table 1, p. 7; Fig. 5, p. 8; Sec. 4.3, p. 7</td></tr>
+<tr><td>3. 算力与显存代价落在哪里？</td><td>单卡 RTX 3090 总耗时、总帧数、单帧均摊耗时、显存占用对比（<code>celestial library</code> 场景）</td><td>OURS 总耗时 <strong>7h</strong>（2,251 帧，<strong>14.1 s/帧</strong>，显存 <strong>22 GB</strong>）；SEVA 为 0.9h（270 帧，13.5 s/帧，22 GB），FlexWorld 为 0.5h（144 帧，12.9 s/帧，48 GB），LayerPano3D 为 0.2h（5 GB）</td><td>澄清 7 小时总耗时并非单帧更慢，而是为了覆盖完整可漫游空间把生成帧数拉高了约 8–15 倍，且显存控制在消费级 24 GB 卡内</td><td>Table 2, p. 15; Sec. 4, p. 5; App. E, p. 14</td></tr>
 </tbody></table></div>
-<p><strong>3DGS 的“训练”发生在哪里？</strong> 初始高斯来自 VGGT 预测的点云。优化时，对每个训练相机渲染当前 3DGS，得到预测图 \(\hat I_i\)；与生成视频中的目标帧 \(I_i\) 比较，以 L1 像素损失和 \(1-\mathrm{SSIM}\) 作为目标，再对高斯位置、尺度、颜色、不透明度等参数反向传播（Eq. 4，PDF p. 5）。因此监督信号就是<strong>生成的、有相机位姿的图像本身</strong>。验证集可用于研究效果评估，却不是每一步梯度更新的必需输入。作者将 VGGT 点云降采样至约 20 万点作为优化初值。</p>
-<p>这条流程把视频扩散的生成能力转移为可渲染的场景表示。3DGS 在未见过的相机位置上的质量，取决于训练视图覆盖范围、几何估计和生成帧之间的相容程度；训练集图像数量增长本身不能保证真实几何正确。</p>
-<h2 id="结果与算力" data-title="结果与算力">结果与算力<a class="anchor no-math" href="#结果与算力" aria-label="本节链接">#</a></h2>
-<figure class="paper-fig"><img decoding="async" src="assets/Schneider-2025-WorldExplorer/fig4_comparison.png" alt="WorldExplorer 与其他世界生成方法的视角对比" loading="lazy"><figcaption>图 2（原文 Fig. 4，PDF p. 6）：从场景中心之外的多个新视角观察同一生成场景，用于检验可导航范围与结构保持。</figcaption></figure>
-<p>Table 1（PDF p. 7）中，WorldExplorer 的 CLIP Score 为 <strong>25.94</strong>，用户评分的感知质量和 3D 一致性分别为 <strong>4.04 / 4.02</strong>；FlexWorld 对应为 21.61、2.89 / 2.71。论文的重点是大幅度移动相机后的场景连续性，而非仅在输入视角附近提高单帧清晰度。作者报告完整生成平均 <strong>单张 RTX 3090 上约 7 小时</strong>；多轨迹视频生成约每条 10 分钟，最后的 3DGS 优化约 11 分钟（Sec. 4，PDF p. 5–6）。这为小规模仿真的算力规划提供了具体参照。</p>
-<p>论文也报告，视频帧的高频闪烁会在 3DGS 中形成模糊区域；预设轨迹限制了可探索的布局；材质和光照被烘焙在 RGB 外观中。动态 4D 世界被列为后续方向（Sec. 4.4，PDF p. 8）。因此这篇工作的输出是<strong>静态可导航 3DGS</strong>，即使上游使用了视频扩散，场景本身没有随时间演化的状态。</p>
-<h2 id="与-世界模型-3d-显示-的关系" data-title="与“世界模型 + 3D 显示”的关系">与“世界模型 + 3D 显示”的关系<a class="anchor no-math" href="#与-世界模型-3d-显示-的关系" aria-label="本节链接">#</a></h2>
-<p>WorldExplorer 是合适的<strong>开放研究参照</strong>：它证明可将生成视频转为有位姿的多视角数据，再优化显式 3DGS。若后续接光场屏，可从其 3DGS 渲染同一时刻的密集视点图，再依 DirectL、G2LF 或 CoherentRaster 的设备参数编码上屏。这里的接口变量是相机阵列、视点密度、深度范围和显示器标定。</p>
-<p>一个值得单独研究的误差链是：生成视频的局部不一致 → 3DGS 几何与外观误差 → 屏幕双目视差及视区切换伪影。它能把“虚实一致性”变成可测量的问题：同一物体在多个显示视点中的尺度、边界、遮挡和深度是否稳定；若还叠加真实环境，可再测虚像与真实物体的空间对齐。这是依据论文系统提出的研究方向。</p>
-<h2 id="读后自测" data-title="读后自测">读后自测<a class="anchor no-math" href="#读后自测" aria-label="本节链接">#</a></h2>
+<figure class="paper-fig"><img decoding="async" src="assets/Schneider-2025-WorldExplorer/fig4_comparison.png" alt="Fig. 4 WorldExplorer 与 6 个基线方法在非中心新视角下的定性对比" loading="lazy"><figcaption>图 3（原文 Fig. 4, p. 6）：在提示词“star-written, constellation-binding, midnight celestial ink library”下的对比。DreamScene360 与 LayerPano3D 离开中心后出现明显遮挡畸变，Text2Room/WonderWorld 几何拉伸，SEVA 出现重影与漂浮物，WorldExplorer 在大幅位移与绕行视角下仍保持清晰连贯的结构与跨房间过渡。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Schneider-2025-WorldExplorer/fig5_ablation.png" alt="Fig. 5 WorldExplorer 关键模块消融可视化" loading="lazy"><figcaption>图 4（原文 Fig. 5, p. 8）：消融实验对比。仅用 1 张初始图时场景显著缩水；用 4 张图或关闭跨轨迹场景记忆时，新视角出现严重漂浮物与糊化；关闭碰撞检测后红框处拱门与墙面边缘变模糊。</figcaption></figure>
+<hr>
+<h2 id="五-理解校正" data-title="五、理解校正">五、理解校正<a class="anchor no-math" href="#五-理解校正" aria-label="本节链接">#</a></h2>
 <ol>
-<li>为什么生成了数千张图，3DGS 依然可能在某个新视角出现洞或错位？</li>
-<li>VGGT 提供什么，3DGS 优化又负责什么？</li>
-<li>光场屏要求一时刻同时输出多个视点；WorldExplorer 的静态 3DGS 能否直接提供？动态场景还缺哪部分？</li>
+<li><p><strong>论文最有力地证明了什么？</strong><br>
+无需重新训练新的视频扩散底座，仅靠“8 视角全景骨架 + 32 条解耦短轨迹 + 跨轨迹场景记忆 + 深度防碰撞截断”的推理期编排，就能将现有相机控制视频模型（SEVA）从局部环视提升为支持大幅度自由漫游的 3DGS 世界，使 64 人主观 3D 一致性从 SEVA 的 1.91 跃升至 4.02（Table 1, p. 7）。</p></li>
+<li><p><strong>一个重要适用边界</strong>：<br>
+系统生成的是<strong>静态、光照与材质烘焙在 RGB 中、且空间拓扑受限于预设轨迹覆盖范围</strong>的 3DGS 场景（Sec. 4.4, p. 8）。预设轨迹未绕到的贴墙家具背面仍会因欠约束而退化（Fig. 10 bottom, Appendix D, p. 14）；单场景 7 小时的离线生成时间也决定了它目前只适用于离线资产生成而非实时交互生成。</p></li>
+<li><p><strong>最影响理解的证据缺口</strong>：<br>
+论文未给出评测所用<strong>具体场景总数与完整提示词清单</strong>，未报告 VGGT 刚性对齐（仅靠第一帧外参 \(\pi_1 \hat{\pi}_1^{-1}\) 与包围盒比例 \(s\)）在多场景下的重投影误差或失败率，也未提供 3DGS 最终高斯数量、渲染 FPS 以及主用户研究的评分方差与显著性检验（<span class="tag tag-missing">原文未给出</span>）。</p></li>
+<li><p><strong>读者最容易产生的误解</strong>：<br>
+容易误以为“用了视频扩散生成 2,000 多张图，就能得到动态 4D 世界或保证像素级精确几何”。实际上，视频扩散在这里仅被用作<strong>静态场景的多视角相机扫描器</strong>，输出是纯静态 3DGS；而且千余张合成图之间仍存在高频闪烁，会在 3DGS 中留下局部漂浮物与模糊（Fig. 10 top/mid, p. 14），作者也明确指出需引入不确定性或鲁棒损失加权来缓解（Sec. 4.4, p. 8）。</p></li>
 </ol>
-<details><summary>展开参考思路</summary><div class="details-body"><p>训练视图覆盖不全、生成帧相互矛盾和点云初始化错误都会影响新视角。VGGT 给出点云初值与几何线索，3DGS 通过重渲染误差调节场景参数。静态 3DGS 可同时渲染多个相机视图；动态场景还需随时间变化的几何与外观表示，以及跨视点同一时刻的同步约束。</p></div></details>
+<hr>
+<h2 id="六-继续思考与技术联想" data-title="六、继续思考与技术联想">六、继续思考与技术联想<a class="anchor no-math" href="#六-继续思考与技术联想" aria-label="本节链接">#</a></h2>
+<ol>
+<li><p><strong>作为“世界模型 → 裸眼 3D 光场屏”的上游资产源</strong> <span class="tag tag-assoc">分析联想</span>：WorldExplorer 输出的是标准静态 3DGS，天然可以无缝接入本库已有的实时光场屏渲染管线——例如用 <code>Sim-2026-CoherentRaster</code> 或 <code>Kim-2026-G2LF</code> 将该 3DGS 实时渲染到 48–96 视点柱透镜光场屏上，从而把 <code>Song-2025-EYE3</code> 的“单图窄视角窗口裸眼 3D”推进为“可大幅度漫游的生成式裸眼 3D 空间”。</p></li>
+<li><p><strong>上游视频闪烁对下游光场屏双目舒适度的误差传递</strong> <span class="tag tag-rel">原文关系</span> <span class="tag tag-assoc">分析联想</span>：Appendix D（Fig. 10, p. 14）指出视频扩散的跨轨迹闪烁会在 3DGS 中形成悬浮物与模糊。在常规 2D 屏幕上，轻微悬浮物仅表现为局部雾化；但投射到高密度低串扰光场屏（如 <code>Yang-2024-DirectL</code> 的 1.25% 串扰屏）时，半透明悬浮高斯会破坏双目视差单调性、引发明显眩晕。因此，将 Sec. 4.4 提及的鲁棒损失（RobustNeRF / Bayes&#x27; Rays 不确定性过滤）引入 3DGS 优化，在接入 3D 显示前尤为关键。</p></li>
+<li><p><strong>从静态预设轨迹迈向语义自适应路径与动态 4D 世界</strong> <span class="tag tag-rel">原文关系</span> <span class="tag tag-clue">待查外部线索</span>：当前 32 条盲目预设轨迹既浪费算力（撞墙后丢弃尾部帧）又容易遗漏贴墙背面（Fig. 10）；若在推理期引入基于深度/语义的下一最佳视角（Next-Best-View, NBV）自适应探索，并结合动态 4DGS 或双目视频世界模型，可在减少总帧数的同时提升几何完备度与动态交互能力。</p></li>
+</ol>
+<hr>
+<h2 id="七-学习回收" data-title="七、学习回收">七、学习回收<a class="anchor no-math" href="#七-学习回收" aria-label="本节链接">#</a></h2>
+<h3 id="应记住的三个洞见" data-title="应记住的三个洞见">应记住的三个洞见<a class="anchor no-math" href="#应记住的三个洞见" aria-label="本节链接">#</a></h3>
+<ol>
+<li><p><strong>短轨迹解耦优于单条长路径</strong>：针对单条连续长视频路径难以避障且易灾难性遗忘的问题，拆分为从全景骨架出发的 32 条局部短轨迹，使碰撞局部化、互不传染。</p></li>
+<li><p><strong>固定全局骨架 + 动态跨轨迹检索是轻量级 3D 记忆解</strong>：在仅 13 帧条件预算下，用 8 张初始全景锁死宏观布局、用 5 张跨轨迹近邻历史帧对齐局部交界，将 3D 一致性主观分从 2.36 提升至 4.02。</p></li>
+<li><p><strong>7 小时总耗时换来的是全空间多视角覆盖而非单帧变慢</strong>：单帧均摊 14.1 s 与 SEVA（13.5 s）相当，核心代价是生成 2,251 帧以覆盖遮挡区域，且通过 VGGT 前馈点云对齐绕开了千图级 COLMAP 瓶颈。</p></li>
+</ol>
+<h3 id="方法因果链" data-title="方法因果链">方法因果链<a class="anchor no-math" href="#方法因果链" aria-label="本节链接">#</a></h3>
+<div class="code-wrap"><pre><code class="language-text">现有文本生成 3D 场景在离开中心漫游时出现遮挡拉伸（全景法）或遗忘重影（单轨迹视频法）
+→ 先用 Flux + 单目深度补图构造 8 视角 360° 全景骨架，锚定全局布局与多房间多样性
+→ 沿 8×4=32 条预设短轨迹分批生成视频，每批以“8 固定全景 + 5 跨轨迹相似历史帧”为场景记忆
+→ 用 Video Depth Anything 计算中心 20% 裁剪平均深度（&lt;0.4 即截断），隔离撞墙退化帧
+→ 用 VGGT 从 1.5K–2.5K 帧预测 200K 点云并刚性缩放对齐预设相机，优化出可实时漫游的静态 3DGS
+→ 适用边界：单场景耗时 ~7h、仅静态 RGB 烘焙光照、预设轨迹盲区（贴墙背面）与跨轨迹微闪烁仍致局部模糊</code></pre></div>
+<h3 id="自测问题" data-title="自测问题">自测问题<a class="anchor no-math" href="#自测问题" aria-label="本节链接">#</a></h3>
+<ol>
+<li><strong>为什么 WorldExplorer 的碰撞检测只统计画面中心 \(20\%\) 裁剪框的平均深度，而不是整张图像的平均深度？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>相机在房间内沿着墙壁或大型家具侧方移动时，图像左右边缘的深度值天然非常小；如果用全图平均深度做阈值判断，会在相机并未撞墙时就误判碰撞、过早截断有效轨迹。只检测中心 20% 区域可精准识别“正前方撞入物体”的退化情况。</p></div></details></li>
+<li><strong>场景记忆的 13 个条件槽位为什么分配为“8 固定 + 5 动态”，且写入记忆时为何要跳过每条轨迹的前 2 帧？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>固定的 8 张初始全景图保证无论相机走到哪条轨迹，扩散模型始终掌握全局 360° 空间布局；动态检索的 5 张跨轨迹旋转近邻帧（且排除正对背向视角）保证相邻轨迹交界处的局部物体外观与位置一致。每条轨迹的前 2 帧与起始全景图高度雷同，跳过它们可避免记忆库被冗余近照占满，提升后续检索视角的多样性。</p></div></details></li>
+<li><strong>Table 1 中 <code>Ours (w/o scene-mem)</code> 的 CLIP Score（25.91）几乎与完整版（25.94）持平，为何用户研究得分却暴跌（PQ 4.04→2.61, 3DC 4.02→2.36）？这说明了什么？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>CLIP Score 仅衡量单张 2D 渲染图与文本提示的语义相关性，对跨视角几何冲突在 3DGS 中造成的模糊、重影与漂浮物极不敏感。关闭跨轨迹记忆后，虽然每张图语义仍贴合文本，但多条轨迹在同一位置画出互相矛盾的物体，导致重建出的 3D 场景漫游观感严重退化。</p></div></details></li>
+</ol>
+<h3 id="原文速查" data-title="原文速查">原文速查<a class="anchor no-math" href="#原文速查" aria-label="本节链接">#</a></h3>
+<details><summary>展开原文关键参数、图表与未给出信息速查</summary><div class="details-body"><ul>
+<li><p><strong>基础模型栈</strong>：文生图与补全 <code>Flux</code> [Labs 2023]；初始单目深度 <code>Depth Anything V2</code> [Yang et al. 2024a]；相机控制视频扩散 <code>SEVA</code> [Zhou et al. 2025]（21 帧批次，13 帧条件）；防碰撞视频深度 <code>Video Depth Anything</code> [Chen et al. 2025a]；点云初始化 <code>VGGT</code> [Wang et al. 2025a]（降采样 200K 点）；最终表示 <code>3DGS</code> [Kerbl et al. 2023]（Sec. 3.2–3.4, p. 3–5）。</p></li>
+<li><p><strong>关键超参数与耗时</strong>：初始全景 4+4=8 张（\(\text{FOV}=60^\circ\)）；32 条轨迹（顺时针执行，每起点 <code>zoom-in 44帧 / left 134帧 / right 134帧 / up 44帧</code>）；碰撞阈值中心 \(20\%\) 裁剪 \(\bar{d}_{t^*} &lt; 0.4\)；最终有效图 <strong>1.5K–2.5K 张</strong>（\(576 \times 576\)）；单卡 <strong>RTX 3090</strong> 总耗时 <strong>~7h</strong>（阶段一 ~5 min，阶段二 ~10 min/轨迹，阶段三 ~11 min），显存 <strong>22 GB</strong>（Sec. 3.2–3.3, 4, p. 3–5; Table 2, p. 15）。</p></li>
+<li><p><strong>主要数据表与图</strong>：<code>Table 1 (p. 7)</code> 定量对比与消融（OURS CS 25.94 / IS 2.27 / PQ 4.04 / 3DC 4.02，64 人 2,432 条打分）；<code>Table 2 (p. 15)</code> 耗时与显存对比（2,251 帧，14.1 s/帧）；<code>Fig. 2 (p. 3)</code> 管线；<code>Fig. 3 (p. 4)</code> 场景记忆；<code>Fig. 4 (p. 6)</code> 6 基线对比；<code>Fig. 5 (p. 8)</code> 消融可视化；<code>Fig. 10 (p. 14)</code> 失败与局限案例；<code>Fig. 11 (p. 15)</code> 布局多样性（十字形 vs L 形）。</p></li>
+<li><p><strong>原文未给出信息</strong>：定量评测所用具体场景数与完整提示词列表、VGGT 对齐误差统计、3DGS 最终高斯数量与渲染帧率、用户研究打分标准差与统计显著性检验、3DGS 优化权重 \(\lambda_1, \lambda_2\) 与迭代步数 <span class="tag tag-missing">原文未给出</span>。</p></li>
+</ul></div></details>
   </article>
 </main>
 <aside class="toc-col"><div class="toc-title">本页目录</div><nav id="toc"></nav></aside>

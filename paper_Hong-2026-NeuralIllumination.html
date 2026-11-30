@@ -432,47 +432,144 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
     </div>
   </div>
   <article>
-<div class="kicker"><span class="kicker-code research">研究求解</span><span>Hong-2026-NeuralIllumination</span><span class="kicker-dot"></span><span>加入于 2026-11-30</span><span class="kicker-dot"></span><span>约 3 分钟阅读</span></div>
+<div class="kicker"><span class="kicker-code research">研究求解</span><span>Hong-2026-NeuralIllumination</span><span class="kicker-dot"></span><span>加入于 2026-11-30</span><span class="kicker-dot"></span><span>约 12 分钟阅读</span></div>
 <h1 id="single-view-neural-illumination-estimation-and-editing-for-dynamic-light-field-display-学习型精读" data-title="Single-view neural illumination estimation and editing for dynamic light field display：学习型精读">Single-view neural illumination estimation and editing for dynamic light field display：学习型精读<a class="anchor no-math" href="#single-view-neural-illumination-estimation-and-editing-for-dynamic-light-field-display-学习型精读" aria-label="本节链接">#</a></h1>
 <blockquote class="meta" data-label="文献信息"><p><strong>稳定 ID</strong>：<code>Hong-2026-NeuralIllumination</code><br>
 <strong>文献体裁</strong>：<code>研究求解型 (research)</code><br>
-<strong>作者 / 机构 / 载体 / 年份</strong>：Xuyang Hong 等 / 苏州大学等 / <em>Light: Science &amp; Applications</em> 15:147, 2026<br>
+<strong>作者 / 机构 / 载体 / 年份</strong>：Xuyang Hong（共一）, Jie Xie（共一）, Jie Sheng（共一）, Feng Xie, Jin Zhang, Kangwei Wang, Ming Cheng, Cheng Wu（通讯）（苏州大学轨道交通学院；Jie Xie 同属西安电子科技大学综合业务网理论及关键技术国家重点实验室），Chun Chen, Jae-Hyeung Park（首尔国立大学电气与计算机工程系） / <em>Light: Science &amp; Applications</em> (2026) 15:147（DOI: <code>10.1038/s41377-026-02234-4</code>）<br>
 <strong>源文件</strong>：<span class="pdf-link" title="原 PDF 仅保存在本地，不随在线笔记公开">原 PDF 仅本地保存</span><br>
-<strong>阅读目的</strong>：理解真实环境光照如何驱动虚拟光场内容更新，并提取“虚实一致性”的可测指标。<br>
-<strong>证据说明</strong>：页码指 PDF 页码；研究启发单独标出。</p></blockquote>
+<strong>阅读目的</strong>：理解在混合现实（MR）与动态光场显示仅能获取单视角低动态范围（LDR）环境观测的条件下，如何绕开“全景环境贴图重建 + 显式 BRDF 分解”的不适定逆问题，通过紧凑参数估计、混合引导生成式光传输合成与位姿-外观联合优化，对已烘焙光照的 3D 神经表示进行重光照更新。<br>
+<strong>证据说明</strong>：正文锚定原文页码、公式与图表（p. 1–15）；原文多次引用补充材料表格（Table S1/S3/S5），但当前 PDF 不含补充材料附件；“合理重建”和“分析联想”均作标示，不等同于作者原话。</p></blockquote>
 <hr>
-<h2 id="论文要解决的失配" data-title="论文要解决的失配">论文要解决的失配<a class="anchor no-math" href="#论文要解决的失配" aria-label="本节链接">#</a></h2>
-<p>预先构建的虚拟场景通常把光照烘焙进外观。现实灯光改变后，虚像的高光、阴影和亮度仍停留在旧状态，造成虚实不一致。本文从<strong>单个环境观测视图</strong>估计主光源强度和方向，再生成新光照下的多视图，并重建可连续渲染的神经场景（Abstract；Fig. 1，PDF p. 1、4）。它研究的是<strong>光度一致性</strong>，为我们此前提出的“虚实一致性”提供了具体切口。</p>
-<figure class="paper-fig"><img decoding="async" src="assets/Hong-2026-NeuralIllumination/fig1_framework.png" alt="真实光照感知到近眼显示的系统图" loading="lazy"><figcaption>图 1（原文 Fig. 1，PDF p. 4）：COP 从稀疏环境观测估计光照，GLTS 合成目标光照下的内容，再供近眼显示系统使用。</figcaption></figure>
-<h2 id="模块-输入和优化对象" data-title="模块、输入和优化对象">模块、输入和优化对象<a class="anchor no-math" href="#模块-输入和优化对象" aria-label="本节链接">#</a></h2>
+<h2 id="一-进入问题现场" data-title="一、进入问题现场">一、进入问题现场<a class="anchor no-math" href="#一-进入问题现场" aria-label="本节链接">#</a></h2>
+<p>在混合现实（MR）近眼显示、光场显示与计算全息显示中，虚拟物体叠加到真实环境时，观感是否自然很大程度上取决于<strong>光度一致性（photometric consistency）</strong>——虚拟光场必须响应真实环境随时间或场景切换而变化的入射光照 \(L_{i,\text{real}}\)（Introduction, p. 1–2; Results, Eqs. 2–4, p. 3）。</p>
+<p>然而，当前以神经辐射场（NeRF）和 3D 高斯泼溅（3DGS）为代表的 3D 神经资产，在训练时会把拍摄时的几何、材质与训练光照 \(L_{i,\text{training}}\) 一同耦合进网络权重 \(\theta\) 中，形成<strong>烘焙光照（baked-in illumination）</strong> \(L_{o,\text{baked-in}}(x, \omega_o) = F(x, \omega_o; \theta)\)（p. 2; Eq. 5, p. 3）。一旦真实环境光照发生突变或连续移动，虚拟资产上的高光和阴影仍停留在静态训练状态，破坏深度与材质感知（p. 2）。</p>
+<p>想要在真实交互中为这些资产动态重光照，直接沿用既有路线会遇到三类障碍（p. 2–3, 7–8）：</p>
+<ul>
+<li><p><strong>全景探针与密集多视角逆渲染门槛过高</strong>：传统物理重光照依赖 HDR 全景环境贴图，而神经逆渲染（如 NeRFactor、NeRV）通常需要多光照条件下的密集多视角监督来解耦隐式 BRDF；消费级 MR 头显（如 Meta Quest 3）只有前向有限视场的 LDR 相机流，无法实时采集完整全景环境光（p. 2–3, 11, 13）。</p></li>
+<li><p><strong>2D 图像空间重光照缺乏 3D 视角一致性</strong>：Intrinsic 分解、PNRNet 或扩散重光照模型 IC-Light 仅在单张 2D 切片上操作，往往还额外需要对齐的目标阴影图（shading map）或表面法线/深度图，无法更新底层的 3D 表示参数 \(\theta \to \theta&#x27;\) 来生成跨视点一致的 4D 光场（p. 7）。</p></li>
+<li><p><strong>逐场景重光照 NeRF 泛化与收敛受限</strong>：以 NRHints 为代表的条件 NeRF 虽在 3D 空间建模，但需为每个物体单独训练，且隐式 BRDF 仍与训练光照分布纠缠；作者在实验中发现，单一 NRHints 模型难以在宽动态范围光强下稳定收敛（p. 2, 8）。</p></li>
+</ul>
+<p>因此，论文要解决的核心问题是：在<strong>仅有一张单视角 LDR 环境观测图</strong>的下界传感条件下（即使双目头显存在立体相机，作者也将单流作为最低依赖以兼容单目设备并避免冗余计算，p. 2），如何将已烘焙静态光照的 3D 神经资产 \(\theta\) 更新为新光照下的 3D 一致表示 \(\theta&#x27;\)。</p>
+<hr>
+<h2 id="二-跟随思路演化" data-title="二、跟随思路演化">二、跟随思路演化<a class="anchor no-math" href="#二-跟随思路演化" aria-label="本节链接">#</a></h2>
+<p>论文没有去硬解“单图恢复完整全景环境贴图 + 显式分解 BRDF”的双重不适定逆问题，而是按<strong>“紧凑主导光参数感知 → 混合引导 2D 光传输生成 → 位姿与 3D 表示联合优化”</strong>三步推进（Fig. 1, p. 4）。</p>
+<figure class="paper-fig"><img decoding="async" src="assets/Hong-2026-NeuralIllumination/fig1_framework.png" alt="Fig. 1 框架端到端信息流概览" loading="lazy"><figcaption>图 1（原文 Fig. 1, p. 4）：从真实环境稀疏光学线索感知（COP）、混合引导光传输合成（GLTS）到边缘计算处理与 XR 终端光场显示的端到端信息流。</figcaption></figure>
+<h3 id="转折-1-放弃全景环境贴图-用-数值线性化-语义精修-两阶段感知主导光源" data-title="转折 1：放弃全景环境贴图，用“数值线性化 + 语义精修”两阶段感知主导光源">转折 1：放弃全景环境贴图，用“数值线性化 + 语义精修”两阶段感知主导光源<a class="anchor no-math" href="#转折-1-放弃全景环境贴图-用-数值线性化-语义精修-两阶段感知主导光源" aria-label="本节链接">#</a></h3>
+<p>如果试图从单张 LDR 图像直接恢复高阶球谐函数（SH）或全景 HDR 环境贴图，不仅几何-材质-光照高度耦合，而且高自由度参数空间极易在稀疏线索下过拟合或产生不稳定幻觉（Discussion, p. 11–12）。同时，单视角下光源距离与强度天然不可区分（近处弱光与远处强光可产生相似阴影，p. 12）。</p>
+<p>因此，作者将环境光建模压缩为<strong>远场单一主导方向光</strong>：有效辐照度 \(E\) 与 3D 方向向量 \(D\)（p. 4, 11–12）。但即便只回归 \((E, D)\)，仍面临两个实际困难：其一，物理相机与渲染引擎经过 Filmic/Gamma 等非线性色调映射（tone mapping），直接在 LDR 潜空间做线性插值会产生光度失真（p. 4）；其二，模糊或阴影线索不足的场景下，纯 CNN 直接回归的数值向量容易抖动（p. 5）。</p>
+<blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：仅凭一张经过非线性色调映射的 LDR 单视角图像，既要避免潜空间亮度插值失真，又要压制模糊光照下直接回归方向向量的抖动，你会如何在“纯数值回归网络”之上加装校正机制？</p></blockquote>
+<p><strong>论文的选择</strong>：设计两阶段<strong>计算光学感知模块（COP）</strong>（Results, p. 4–5; Materials and methods, p. 12–13）：</p>
+<ol>
+<li><p><strong>多尺度推理引擎 \(F_{\text{estimate}}\) + NIMI</strong>：5 级带通道与空间注意力的卷积块提取多尺度高光与阴影线索，双路 MLP 回归 \((E, D)\)；其中辐照度 \(E\) 通过<strong>非线性辐照度流形插值（NIMI）</strong>将预测值逆映射到由离散强度锚点张成的近似线性辐射流形上，使中间光照状态按物理线性规律演化，减轻色调映射与高光截断带来的误差（p. 4–5, 11）。</p></li>
+<li><p><strong>语义解释器 \(F_{\text{interpret}}\)</strong>：以 ViT 为图像编码器、DistilGPT-2 为自回归文本解码器，接收图像与第一阶段初始估计 \((E, D)\)，利用语言模型先验将其精修并翻译为结构化文本描述 \(D_{\text{text}}\)（如“光照来自右上方，阴影在左侧”，Eq. 9, p. 5; p. 12–13）。</p></li>
+</ol>
+<p><strong>为什么有效</strong>：可以把这一步理解为<strong>“物理线性化校正 + 符号级离散先验正则”</strong>（合理重建），与机器人感知中先回归连续状态再经高层语义约束过滤异常值的思路同构 <span class="tag tag-assoc">分析联想</span>。消融表明，去掉 \(D_{\text{text}}\) 后合成 PSNR 从 24.59 dB 骤降至 18.77 dB、LPIPS 从 0.0616 恶化至 0.2409（Table 2, p. 9）。</p>
+<p><strong>代价</strong>：语义解释器单次调用约需 0.5 s（作者通过仅在检测到光照显著变化时触发来避免拖慢逐帧渲染，Table 2 注脚, p. 9）；且单主导方向光假设放弃了多光源、彩色复杂环境的精确表达（Discussion, p. 12）。</p>
+<h3 id="转折-2-用-宏观参数-微观视觉校准-的专一对象生成网络绕开显式-brdf" data-title="转折 2：用“宏观参数 + 微观视觉校准”的专一对象生成网络绕开显式 BRDF">转折 2：用“宏观参数 + 微观视觉校准”的专一对象生成网络绕开显式 BRDF<a class="anchor no-math" href="#转折-2-用-宏观参数-微观视觉校准-的专一对象生成网络绕开显式-brdf" aria-label="本节链接">#</a></h3>
+<p>拿到 \((E, D, D_{\text{text}})\) 后，由于 3D 神经场景的隐式 BRDF \(f_{r,\text{implicit}}\) 缠绕在权重 \(\theta\) 中，仍无法直接做物理路径追踪积分（Eq. 6, p. 3）。作者转向用生成式图像到图像翻译网络——<strong>生成式光传输合成模块（GLTS）</strong>——来近似求解前向渲染问题，将原 3D 模型渲染出的 2D 视图 \(\text{Render}(\theta)\) 翻译为新光照切片 \(I&#x27;_{\text{relit}}\)（Eq. 10, p. 6）。</p>
+<p>但这里存在两个设计矛盾：一方面，传统多域图像翻译依赖离散预定义域，无法表达连续变化的光照；另一方面，仅靠 \((E, D, D_{\text{text}})\) 三个低维参数会丢失单张观测图 \(\{I_k\}_{\text{Input}}\) 里的高频真实光学细节（如软阴影半影与局部色温反射）。</p>
+<blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：如果把生成网络做成“跨任意物体通用的重光照模型”，它的容量会被大量消耗在区分不同物体几何与纹理上；如果只用宏观光参数控制，又会丢失参考图的细节。你会如何分配网络容量并融合两种条件信号？</p></blockquote>
+<p><strong>论文的选择</strong>：在基于 U-Net 与自适应实例归一化（AdaIN）的条件 GAN 架构上，采取两项关键约束（Results, p. 6; Fig. 4, p. 10; Materials and methods, p. 13）：</p>
+<ol>
+<li><p><strong>混合引导风格调制</strong>：映射网络 \(F_{\text{map}}\) 将文本编码 \(E_{\text{text}}(D_{\text{text}})\) 与向量编码 \(E_{\text{vec}}(D)\) 融合为宏观风格码 \(s_{\text{latent}}\)；轻量 CNN 编码器 \(E_{\text{style}}\) 从输入观测图提取微观视觉风格码 \(s_{\text{visual}}\)；二者经可学习融合权重 \(\beta\) 与辐照度 \(E\) 共同调制得到最终风格码 \(s_{\text{final}}\)（Eqs. 11–12, p. 6），注入生成器各层 AdaIN。</p></li>
+<li><p><strong>专一化光传输训练目标</strong>：刻意不让网络去学习跨物体身份转换，而是将全部模型容量聚焦于“同一物体在连续光照谱下的外观变化”，并让判别器同时以目标单图和文本描述为条件，迫使生成器隐式掌握该物体的 BRDF 响应（p. 6）。</p></li>
+</ol>
+<p><strong>代价</strong>：这一专一化策略虽让软阴影和高光过渡显著优于 NRHints 与 IC-Light（Fig. 3, p. 8），但也意味着 GLTS 在很大程度上依赖针对目标物体集合（本文为 12 个 Blender 合成物体，p. 13）的光照变化训练，对完全未见过的开放世界复杂非朗伯/次表面散射材质的泛化能力尚未得到验证（Discussion, p. 12）。</p>
+<h3 id="转折-3-从-2d-重光照切片升维到-4d-一致光场-引入位姿与外观联合优化" data-title="转折 3：从 2D 重光照切片升维到 4D 一致光场，引入位姿与外观联合优化">转折 3：从 2D 重光照切片升维到 4D 一致光场，引入位姿与外观联合优化<a class="anchor no-math" href="#转折-3-从-2d-重光照切片升维到-4d-一致光场-引入位姿与外观联合优化" aria-label="本节链接">#</a></h3>
+<p>用 GLTS 将原 3D 场景的一组多视角渲染图逐张重光照为 \(\{I&#x27;_{k,\text{relit}}\}\) 后，最直接的做法是固定原始相机位姿 \(\{p_k\}\) 重新训练一份 NeRF。但作者指出，2D 生成网络不可避免地会引入细微的非线性几何形变与边缘漂移，导致生成的重光照图像与原始精确位姿 \(\{p_k\}\) 存在<strong>时空-光度错位</strong>，直接按旧位姿重建会造成 3D 模糊与重影（Results, p. 9）。</p>
+<p><strong>论文的选择</strong>：将最终 3D 重建建模为<strong>场景参数 \(\theta&#x27;\) 与相机外参 \(\{p&#x27;_k\}\) 的联合优化问题</strong>（Eq. 13, p. 10）。实现上采用热启动策略：以原 3D 资产的标定相机位姿为初值，用 COLMAP 等运动恢复结构（SfM）工具配合 RANSAC 外点剔除与重投影误差门控做受限位姿精修，再将重新配准后的图像与位姿输入 Instant-NGP 重建出新的连续 3D 神经表示 \(\theta&#x27;\)（Materials and methods, p. 13）。</p>
+<figure class="paper-fig"><img decoding="async" src="assets/Hong-2026-NeuralIllumination/fig4_architecture.png" alt="Fig. 4 COP 与 GLTS 详细网络架构及 4D 重建流程" loading="lazy"><figcaption>图 2（原文 Fig. 4, p. 10）：计算框架详细结构。左上为 COP（多尺度注意力 CNN + 语义解释器），右上为 GLTS（双条件判别器 + AdaIN U-Net 生成器），底部为“原 3D 渲染 → GLTS 编辑 → 神经联合优化更新 3D 表示”的完整闭环。</figcaption></figure>
+<p><strong>代价</strong>：虽然热启动 SfM + Instant-NGP 更新将 3D 表示的光度一致性 PSNR 从 17.99 dB 提升至 23.54 dB（引用补充材料 Table S5，p. 11），但迭代式联合优化环路本身计算开销大，尚无法在移动 MR 设备上实时运行（Discussion, p. 12）。</p>
+<hr>
+<h2 id="三-拆解承重机制" data-title="三、拆解承重机制">三、拆解承重机制<a class="anchor no-math" href="#三-拆解承重机制" aria-label="本节链接">#</a></h2>
+<h3 id="机制-1-cop-双阶段感知与-nimi-线性化" data-title="机制 1：COP 双阶段感知与 NIMI 线性化">机制 1：COP 双阶段感知与 NIMI 线性化<a class="anchor no-math" href="#机制-1-cop-双阶段感知与-nimi-线性化" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：单张环境观测图 \(\{I_k\}_{\text{Input}}\) → 5 级注意力卷积块（通道 48→96→192→384→768，GELU + IN）→ 多尺度特征拼接与自适应池化 → 双路 3 层 MLP（dropout 0.5）经 NIMI 输出 \((E, D)\) → ViT + DistilGPT-2 语义解释器精修并输出 \(D_{\text{text}}\)（p. 4–5, 12–13）。</p></li>
+<li><p><strong>核心公式</strong>（Eqs. 7–9, p. 4–5）：</p>
+<div class="math-block">$$X&#x27; = M_S(M_C(X) \otimes X) \otimes X, \qquad (E, D) = F_{\text{estimate}}(\{I_k\}_{\text{Input}}, \theta_{\text{estimate}}), \qquad D_{\text{text}} = F_{\text{interpret}}(E, D; \theta_{\text{interpret}})$$</div>
+<p>通道注意力 \(M_C\) 与空间注意力 \(M_S\) 串联筛选高光与阴影区域；NIMI 在由学习锚点映射出的近似线性辐射流形上插值辐照度 \(E\)，避免在 Gamma/Filmic 压缩域线性插值造成非线性亮度偏差。</p></li>
+<li><p><strong>去掉后的影响</strong>：去掉 \(D_{\text{text}}\) 后，GLTS 合成 PSNR 下降 5.82 dB（24.59→18.77 dB）、SSIM 从 0.8205 降至 0.5409（Table 2, p. 9）；在顶部 10% 高光截断条件下，去掉 NIMI 会使 PSNR 从 23.98 dB 降至 22.74 dB（引用 Table S3, p. 11）。</p></li>
+</ul>
+<h3 id="机制-2-glts-混合风格调制与双条件对抗训练" data-title="机制 2：GLTS 混合风格调制与双条件对抗训练">机制 2：GLTS 混合风格调制与双条件对抗训练<a class="anchor no-math" href="#机制-2-glts-混合风格调制与双条件对抗训练" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：\((D_{\text{text}}, D)\) 经 \(F_{\text{map}}\) 得宏观风格码 \(s_{\text{latent}}\)；参考图经 \(E_{\text{style}}\) 得微观风格码 \(s_{\text{visual}}\) → 按 \(E\) 与可学习参数融合为 \(s_{\text{final}}\) → 注入 U-Net 各层 AdaIN 调制原 3D 渲染图 \(\text{Render}(\theta)\) → 输出重光照切片 \(I&#x27;_{\text{relit}}\)；训练时判别器同时以目标图和文本为条件，配 L1 + LPIPS + R1 正则对抗损失（p. 6, 13）。</p></li>
+<li><p><strong>核心公式</strong>（Eqs. 11–12, p. 6）：</p>
+<div class="math-block">$$s_{\text{latent}} = F_{\text{map}}(z, E_{\text{text}}(D_{\text{text}}), E_{\text{vec}}(D)), \qquad s_{\text{final}} = \gamma \cdot E \cdot \big((1-\beta)s_{\text{latent}} + \beta s_{\text{visual}}\big)$$</div>
+<p>当没有参考图时，系统可退化为纯文本/参数模式（仅用 \(s_{\text{latent}}\)）；有参考图时，\(\beta\) 控制的 \(s_{\text{visual}}\) 补足高频光学细节，\(E\) 全局缩放光强响应。</p></li>
+<li><p><strong>去掉后的影响</strong>：去掉 \(s_{\text{visual}}\) 后，PSNR 从 24.59 dB 降至 23.16 dB，SSIM 从 0.8205 降至 0.6950，LPIPS 从 0.0616 升至 0.1030（Table 2, p. 9）。</p></li>
+</ul>
+<h3 id="机制-3-热启动位姿-外观联合优化-4d-升维" data-title="机制 3：热启动位姿-外观联合优化（4D 升维）">机制 3：热启动位姿-外观联合优化（4D 升维）<a class="anchor no-math" href="#机制-3-热启动位姿-外观联合优化-4d-升维" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：原 3D 资产多视角渲染 → GLTS 批量生成重光照视图 \(\{I&#x27;_{k,\text{relit}}\}\) → 以原位姿 \(\{p_k\}\) 热启动 COLMAP SfM（RANSAC + 重投影门控）求解自洽位姿 \(\{p&#x27;_k\}\) → Instant-NGP 拟合更新后的 3D 表示 \(\theta&#x27;\)（p. 9–10, 13）。</p></li>
+<li><p><strong>核心公式</strong>（Eq. 13, p. 10）：</p>
+<div class="math-block">$$\theta&#x27;, \{p&#x27;_k\} = \arg\min_{\theta&#x27;, \{p&#x27;_k\}} \sum_k \mathcal{L}\big(\text{Render}(\theta&#x27;, p&#x27;_k),\, I&#x27;_{k,\text{relit}}\big)$$</div>
+<p>将相机外参纳入优化变量，吸收 2D 生成网络引入的微小几何偏移，避免重影。</p></li>
+<li><p><strong>去掉后的影响</strong>：若保留原烘焙表示不做更新，新光照下 3D 重建 PSNR 仅为 17.99 dB，更新后升至 23.54 dB（引用 Table S5, p. 11）；直接用原位姿而不精修的独立消融数值 <span class="tag tag-missing">原文未给出</span>。</p></li>
+</ul>
+<hr>
+<h2 id="四-实验如何回答问题" data-title="四、实验如何回答问题">四、实验如何回答问题<a class="anchor no-math" href="#四-实验如何回答问题" aria-label="本节链接">#</a></h2>
+<p>所有训练与离线验证均在单张 NVIDIA RTX 3080 Ti 上完成，基于 Blender 构建的 12 个合成物体数据集（每物体 300 视角 × 6 方向 × 6 强度，p. 13–14）。</p>
 <div class="table-wrap"><table>
-<thead><tr><th>环节</th><th>输入</th><th>输出与作用</th></tr></thead>
+<thead><tr><th>实验问题</th><th>对照与指标</th><th>观察结果</th><th>它改变了什么理解</th><th>原文位置</th></tr></thead>
 <tbody>
-<tr><td>COP 光照感知</td><td>单张环境图像</td><td>主光源辐照度 \(E\)、方向 \(D\)，以及用于条件生成的语义描述；网络采用多尺度特征与注意力（Sec. Results，PDF p. 4–5）</td></tr>
-<tr><td>GLTS 光照编辑</td><td>原神经场景的渲染图、目标光照参数与描述</td><td>目标光照下的图像；生成器和判别器通过条件对抗训练学习外观变化（PDF p. 5–6）</td></tr>
-<tr><td>场景更新</td><td>一组编辑后图像及相机信息</td><td>重新配准相机位姿，再用 Instant-NGP 实现训练新的 NeRF，使各视角共享同一个更新后的场景表示（PDF p. 9、13）</td></tr>
+<tr><td>1. 单视角 COP 光照估计准确度如何？</td><td>6 个合成场景（Signal 等）的辐照度 MAE 与方向角误差</td><td>6 场景均值 MAE 为 <strong>0.23 W m⁻²</strong>（摘要报全集 <strong>0.2397 W m⁻²</strong>），平均方向角误差 <strong>7.02°</strong>（范围 6.00°–8.00°）</td><td>证明在单一远场主导光设定下，无需全景探针即可从单张 LDR 图像恢复可用光照参数</td><td>Table 1, p. 5; Abstract, p. 1</td></tr>
+<tr><td>2. GLTS 2D 重光照质量与速度如何？</td><td>对比 Intrinsic（给真值 shading）、PNRNet（给真值深度）、IC-Light、NRHints（按光强单独训专用模型）的 PSNR / SSIM / LPIPS / Runtime</td><td>Ours 取得最高 PSNR（<strong>24.59 dB</strong>）、最低 LPIPS（<strong>0.0616</strong>）与最快推理（<strong>0.15 s</strong>）；SSIM（0.8205）略低于 Intrinsic（0.8334）与 NRHints（0.8230）；相对基线平均 PSNR +17.0%、LPIPS -51.2%</td><td>表明即便给基线提供特权真值或按光强特化训练，统一 GLTS 模型在感知真实感与单帧速度上仍占优</td><td>Table 2, p. 9; Fig. 2, p. 7; Abstract, p. 1</td></tr>
+<tr><td>3. 混合引导各分支与 NIMI 的贡献多大？</td><td>消融 <code>w/o D_text</code>、<code>w/o s_visual</code>，以及噪声 \(\sigma=100\) 与 10% 高光截断测试</td><td>去掉 \(D_{\text{text}}\) 掉 5.82 dB PSNR；去掉 \(s_{\text{visual}}\) 掉 1.43 dB；\(\sigma=100\) 噪声下 PSNR 仅 24.74→23.41 dB；10% 过曝下 NIMI 带来 +1.24 dB（22.74→23.98 dB）</td><td>证实语义精修是方向控制的主干，\(s_{\text{visual}}\) 负责细节保真，NIMI 确实缓解了 LDR 过曝压缩问题</td><td>Table 2, p. 9; Discussion（引 Table S3）, p. 11</td></tr>
+<tr><td>4. 动态连续变光与下游 3D/全息扩展表现如何？</td><td>Hotdogs 连续变光序列定性对比；3D 更新前后 PSNR；Tensor Holography CGH 重建</td><td>连续变光下高光与软半影过渡平顺（NRHints 阴影偏硬、IC-Light 偏色）；3D 更新后 PSNR 由 17.99→<strong>23.54 dB</strong>；全息重建 PSNR <strong>24.19 dB</strong> / SSIM <strong>0.4273</strong></td><td>验证输出不仅具备连续光照平滑性，还可回灌 NeRF 与计算全息管线，但全息 SSIM 偏低</td><td>Fig. 3, p. 8; p. 10–11（引 Table S5）</td></tr>
 </tbody></table></div>
-<p>作者特别指出，图像生成器可能略微改变物体轮廓或相机几何，所以编辑图不能直接当作严格对齐的重建样本；最后需要同时处理相机配准和神经场景优化（PDF p. 9）。这与我们关心的“世界模型生成视图 → 3DGS → 光场屏”接口相同：<strong>生成图外观逼真，仍需检验它们是否符合同一相机和同一空间结构</strong>。本文使用 NeRF/Instant-NGP 而非 3DGS。</p>
-<h2 id="实验中可借用的指标" data-title="实验中可借用的指标">实验中可借用的指标<a class="anchor no-math" href="#实验中可借用的指标" aria-label="本节链接">#</a></h2>
-<p>COP 的平均辐照度误差为 <strong>0.2397 W/m²</strong>，主光方向误差为 <strong>7.02°</strong>（Abstract、Table 1，PDF p. 1、5）。在目标光照下，本文报告图像平均 PSNR 改善 <strong>17.0%</strong>，LPIPS 降低 <strong>51.2%</strong>（Abstract）。Table 2 还比较了不同光照生成方法的 PSNR、SSIM、LPIPS 与运行时间（PDF p. 9）。Fig. 3 展示光源连续变化时，高光与投影阴影是否连续移动，这比选两张最好看的端点图更能暴露时间跳变。</p>
-<figure class="paper-fig"><img decoding="async" src="assets/Hong-2026-NeuralIllumination/fig3_dynamic_relighting.png" alt="光照连续变化下的图像序列" loading="lazy"><figcaption>图 2（原文 Fig. 3，PDF p. 8）：光照逐步变化时的完整序列与局部放大，可观察高光和阴影的运动连续性。</figcaption></figure>
-<p>作者报告模型训练与离线验证使用<strong>单张 RTX 3080 Ti</strong>（PDF p. 14）。文中的 Meta Quest 3 是设想的应用设备；性能结果主要来自场景渲染和光照编辑实验。它适合作为前期仿真参照：先在已知光源与已知相机的合成场景上测量，再考虑接实际显示器。</p>
-<h2 id="与本组研究的连接" data-title="与本组研究的连接">与本组研究的连接<a class="anchor no-math" href="#与本组研究的连接" aria-label="本节链接">#</a></h2>
-<p>若研究目标是“世界模型生成内容在 3D 显示中与真实环境一致”，可以把一致性拆成三个可测层次：</p>
+<figure class="paper-fig"><img decoding="async" src="assets/Hong-2026-NeuralIllumination/fig2_qualitative_comparison.png" alt="Fig. 2 六场景多方法定性对比" loading="lazy"><figcaption>图 3（原文 Fig. 2, p. 7）：Signal、Amongus、Hotdogs、Space、Template、Room 六个场景的定性对比。Ours 的整体色调、高光位置与阴影柔和度最贴近 Ground truth（注：图中列出的 Tensor、TensorV2 两列未出现在 Table 2 定量对比中）。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Hong-2026-NeuralIllumination/fig3_dynamic_relighting.png" alt="Fig. 3 连续变光序列与局部放大对比" loading="lazy"><figcaption>图 4（原文 Fig. 3, p. 8）：光源连续移动时的整图序列（a）与局部放大 ROI（b）。IC-Light 出现明显色偏与亮度不一致，NRHints 阴影边界偏硬且与几何衔接生硬，Ours 保持了连贯的高光迁移与软半影过渡。</figcaption></figure>
+<hr>
+<h2 id="五-理解校正" data-title="五、理解校正">五、理解校正<a class="anchor no-math" href="#五-理解校正" aria-label="本节链接">#</a></h2>
 <ol>
-<li><p><strong>空间</strong>：不同显示视点中的物体位置、尺度、遮挡与深度一致。</p></li>
-<li><p><strong>光度</strong>：虚拟物体的亮度、高光和阴影随真实主光方向与强度变化。</p></li>
-<li><p><strong>时间</strong>：真实环境光变化、虚拟场景更新和显示输出之间连续且同步。</p></li>
+<li><p><strong>论文最有力地证明了什么？</strong><br>
+在“单主导远场方向光 + 已知物体光传输分布”的受控合成设定下，利用两阶段单图光照参数感知（COP）配合混合条件对抗生成（GLTS），无需全景环境贴图或显式材质分解，即可在单帧 0.15 s 内生成感知质量显著优于对比基线（LPIPS 0.0616）的连续重光照视图，并可借热启动 SfM + Instant-NGP 写回 3D 神经表示（Table 1–2, p. 5, 9; p. 11）。</p></li>
+<li><p><strong>一个重要适用边界</strong>：<br>
+该方法并非真正的“实时动态 4D 光场重光照系统”。单帧 2D 推理虽仅 0.15 s，但将多视角重光照图像重新经 COLMAP SfM 配准并训练 Instant-NGP（第三阶段）是耗时的离线迭代过程，作者明确承认其尚不能在移动 MR 设备上实时运行（Discussion, p. 12）；此外，单方向光假设无法处理多光源彩色室内环境，且全篇实验仅在 12 个 Blender 合成物体（光源集中于右上象限，Table 1 注脚, p. 5）上完成，Meta Quest 3 仅作为概念目标平台提及（p. 13），未展示真机实拍叠合验证。</p></li>
+<li><p><strong>最影响理解的证据缺口</strong>：<br>
+第三阶段（多视角批量重光照 + COLMAP + Instant-NGP）的端到端重建耗时、需要多少张重光照视角、以及去掉“位姿联合优化”仅用原位姿重建的消融对比均为 <span class="tag tag-missing">原文未给出</span>；正文中引用的关键支撑数据（Table S1 基线无特权先验退化、Table S3 噪声与 NIMI 消融、Table S5 3D 更新前后对比）均在未附带的补充材料中；Fig. 2 中出现的 <code>Tensor</code> 与 <code>TensorV2</code> 基线既未在正文说明也未进入 Table 2；且 12 个训练物体与 6 个测试场景之间是否做过“未见新物体（unseen object）”跨物体泛化划分未见明确说明 <span class="tag tag-missing">原文未给出</span>。</p></li>
+<li><p><strong>读者最容易产生的误解</strong>：<br>
+容易看到摘要中的“dynamic light field display”与 Fig. 1 中的 XR 头显框图，就误以为系统已能在头显上实时捕捉真实房间光线并实时重光照任意虚拟物体。实际上，实时性目前只体现在单帧 2D GLTS 推理（0.15 s，且未计入 0.5 s 的语义解释器），完整 3D 更新仍需离线神经重建，且尚未在真实开放场景中验证跨物体与复杂多光源泛化。</p></li>
 </ol>
-<p>本文主要覆盖第二层，兼顾多视角重建。对接光场屏时，还需在更新后的场景上按设备相机阵列渲染密集视点，再做子像素编码；第一层可结合 DirectL、G2LF 或 CoherentRaster 的方法研究。这是基于论文方法提出的接口设计。</p>
-<p><strong>术语提醒</strong>：论文说的“完整 4D 光场”通常指光线的<strong>二维位置 + 二维方向</strong>参数，并非“空间三维 + 时间一维”的动态 4DGS。这里“dynamic”主要指环境光照与显示内容可变化；两种 4D 不应混用。</p>
-<h2 id="读后自测" data-title="读后自测">读后自测<a class="anchor no-math" href="#读后自测" aria-label="本节链接">#</a></h2>
+<hr>
+<h2 id="六-继续思考与技术联想" data-title="六、继续思考与技术联想">六、继续思考与技术联想<a class="anchor no-math" href="#六-继续思考与技术联想" aria-label="本节链接">#</a></h2>
 <ol>
-<li>为什么只把虚拟物体调亮，仍可能明显不融入真实环境？</li>
-<li>生成器输出多张编辑图后，为什么还要重新配准相机并训练神经场景？</li>
-<li>若换成 3DGS 与裸眼光场屏，哪三个误差需要分别测量？</li>
+<li><p><strong>用前馈 3DGS 属性预测替代离线 COLMAP + Instant-NGP 重建</strong> <span class="tag tag-assoc">分析联想</span>：本框架最大的实时性瓶颈在于第三阶段要重新跑 SfM 与 NeRF 优化。若结合本库中的 <code>Kim-2026-G2LF</code>（面向 3DGS 的实时光场显示管线）或 <code>Yang-2024-DirectL</code>（光线顺序渲染），尝试保留 3DGS 的几何高斯位置与协方差不变、仅以 \((E, D, D_{\text{text}})\) 条件微调或前馈预测各高斯的球谐颜色系数（SH），有望绕开几何漂移与重训练耗时，真正贴近 MR 交互帧率。</p></li>
+<li><p><strong>用多光源 / 低阶球谐扩展单主导方向光假设</strong> <span class="tag tag-rel">原文关系</span>：作者在 Discussion（p. 12）中已明确指出，可将 COP 扩展为输出混合光源或低频球谐基函数，以适配室内多灯与彩色环境反射，同时借助 NIMI 的线性辐射流形思想控制高动态范围下的参数稳定性。</p></li>
+<li><p><strong>与文本驱动光场编辑管线的互补融合</strong> <span class="tag tag-assoc">分析联想</span> <span class="tag tag-clue">待查外部线索</span>：本库中的 <code>Ji-2025-TextDrivenLightField</code> 采用文本引导的 2D 扩散编辑再迭代更新 3DGS，同样面临“2D 编辑视角不一致与重训练耗时”的共性问题。Hong et al. 的“物理参数 + 文本语义双条件判别器”与“热启动受限位姿精修”思路，可直接迁移到广义的文本/风格光场编辑中，提升多视角光度一致性。</p></li>
 </ol>
-<details><summary>展开参考思路</summary><div class="details-body"><p>真实感还取决于光照方向、材质高光、接触阴影和跨视角变化。生成图可能改变几何细节，统一的场景表示与相机配准能约束多个视角。可分别测光源估计误差、生成视图的几何/光度一致性，以及实际显示后的视差、串扰与空间对齐误差。</p></div></details>
+<hr>
+<h2 id="七-学习回收" data-title="七、学习回收">七、学习回收<a class="anchor no-math" href="#七-学习回收" aria-label="本节链接">#</a></h2>
+<h3 id="应记住的三个洞见" data-title="应记住的三个洞见">应记住的三个洞见<a class="anchor no-math" href="#应记住的三个洞见" aria-label="本节链接">#</a></h3>
+<ol>
+<li><p><strong>绕开全景环境贴图逆问题</strong>：面对单视角 LDR 无法恢复完整环境光的困境，将光照压缩为远场单主导光 \((E, D)\) 并配 NIMI 线性化与 ViT+GPT 语义精修，在可控误差（0.23 W m⁻² / 7.02°）下稳住了下游控制信号。</p></li>
+<li><p><strong>双通道混合引导兼顾可控性与真实感</strong>：纯参数控制丢失高频光学细节，纯图像翻译难以连续调控；用 \(s_{\text{latent}}\) 管宏观方向/语义、\(s_{\text{visual}}\) 管微观高光与半影、\(E\) 管全局辐照度缩放，使单帧 LPIPS 压至 0.0616。</p></li>
+<li><p><strong>2D 生成升维 3D 必须吸收几何漂移</strong>：2D 重光照切片与原 3D 相机位姿存在细微错位，直接按旧位姿重训会失真；通过热启动 SfM 联合优化位姿与 Instant-NGP 参数，才将 2D 视觉效果转化为 3D 一致表示（PSNR 17.99→23.54 dB）。</p></li>
+</ol>
+<h3 id="方法因果链" data-title="方法因果链">方法因果链<a class="anchor no-math" href="#方法因果链" aria-label="本节链接">#</a></h3>
+<div class="code-wrap"><pre><code class="language-text">消费级 MR 仅具单视角 LDR 传感，且 NeRF/3DGS 存在烘焙静态光照
+→ 放弃全景 HDR 重建，设计 COP（注意力 CNN + NIMI 线性化 + ViT/DistilGPT-2 语义精修）输出 (E, D, D_text)
+→ 用混合风格码（宏观参数 s_latent + 参考图细节 s_visual）驱动专一化 AdaIN U-Net（GLTS）合成 2D 重光照切片（0.15 s/帧）
+→ 为消除 2D 生成与原位姿的微小几何错位，以原位姿热启动 COLMAP + Instant-NGP 联合优化重建更新后的 3D 表示 θ&#x27;
+→ 适用边界：仅限单主导方向光与合成受控物体，第三阶段 3D 联合优化尚非实时，缺乏真机 MR 实拍验证</code></pre></div>
+<h3 id="自测问题" data-title="自测问题">自测问题<a class="anchor no-math" href="#自测问题" aria-label="本节链接">#</a></h3>
+<ol>
+<li><strong>为什么 COP 模块在 CNN 直接回归 \((E, D)\) 之后，还要串联 NIMI 和一个基于 DistilGPT-2 的语义解释器？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>一方面，相机和渲染器的 Filmic/Gamma 色调映射使 LDR 图像亮度呈非线性压缩，NIMI 将预测辐照度映射回线性辐射流形，避免亮度插值失真并缓解过曝截断误差（top 10% 截断下 PSNR 提升 1.24 dB）；另一方面，模糊光照下纯数值回归易抖动，语义解释器利用语言模型先验对初始参数做精修并生成文本描述 \(D_{\text{text}}\)，去掉 \(D_{\text{text}}\) 会使最终 PSNR 骤降 5.82 dB。</p></div></details></li>
+<li><strong>GLTS 的混合风格码 \(s_{\text{final}} = \gamma \cdot E \cdot ((1-\beta)s_{\text{latent}} + \beta s_{\text{visual}})\) 中，两个分支各自承担什么角色？如果现场没有参考观测图还能工作吗？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>\(s_{\text{latent}}\) 编码文本描述 \(D_{\text{text}}\) 与方向向量 \(D\)，决定全局光照方向与宏观传输行为；\(s_{\text{visual}}\) 从输入观测图提取高频局部光学细节（如半影与特定反射风格）；\(E\) 调制全局强度。当没有参考观测图时，系统可切换为纯文本/参数模式，仅依赖 \(s_{\text{latent}}\) 完成编辑，但会损失部分局部保真度（消融 <code>w/o s_visual</code> 掉 1.43 dB PSNR）。</p></div></details></li>
+<li><strong>既然原 3D 场景已经具备精确的标定相机位姿 \(\{p_k\}\)，为什么第三阶段重建更新后的 NeRF 时还要重新跑 SfM 联合优化位姿 \(\{p&#x27;_k\}\)？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>因为 GLTS 是在 2D 图像空间独立生成重光照视图的，生成网络的非线性映射会引入细微的几何形变与边缘偏移，破坏多视角图像与原始精确位姿之间的严格对极几何一致性。以原位姿热启动 SfM（配合 RANSAC 与重投影门控）做受限精修，再训练 Instant-NGP，能吸收这些微小错位以维持 3D 几何清晰度。</p></div></details></li>
+</ol>
+<h3 id="原文速查" data-title="原文速查">原文速查<a class="anchor no-math" href="#原文速查" aria-label="本节链接">#</a></h3>
+<details><summary>展开原文关键参数、图表与未给出信息速查</summary><div class="details-body"><ul>
+<li><p><strong>硬件与数据集</strong>：单卡 NVIDIA RTX 3080 Ti；Blender 合成 12 个物体，每物体沿 Bézier 曲线渲染 300 视角 × 6 方向 × 6 强度（p. 13–14）；Meta Quest 3 为概念目标平台（p. 13）。</p></li>
+<li><p><strong>COP 架构与训练</strong>：5 级 3×3 Conv（48→96→192→384→768，GELU + IN + 通道/空间注意力）+ 双路 3 层 MLP（dropout 0.5）；Phase 1 100 epochs（AdamW, lr 1e-4, bs 32, Cosine, early stop 10），Phase 2 50 epochs（bs 16, backbone 1e-6, head 5e-6），L1 损失；语义解释器 ViT + DistilGPT-2，10k steps, lr 1e-5, wd 0.001, CE 损失，推理 ~0.5 s/次（p. 9, 12–13）。</p></li>
+<li><p><strong>GLTS 架构与训练</strong>：AdaIN U-Net 生成器 + 双条件（图像+文本）判别器；L1 + LPIPS + R1 对抗损失；Adam（\(\beta_1=0.0, \beta_2=0.99\)，lr 1e-4），200k iters, bs 4；单帧推理 0.15 s（p. 9, 13）。</p></li>
+<li><p><strong>核心指标</strong>：Table 1 (p. 5) 6 场景 MAE 0.23 W m⁻²（摘要 0.2397 W m⁻²）、角误差 7.02°；Table 2 (p. 9) Ours PSNR 24.59 dB / SSIM 0.8205 / LPIPS 0.0616 / 0.15 s；3D 更新 PSNR 17.99→23.54 dB（引 Table S5, p. 11）；Tensor Holography PSNR 24.19 dB / SSIM 0.4273（p. 10）。</p></li>
+<li><p><strong>原文未给出信息</strong>：第三阶段 COLMAP + Instant-NGP 耗时与输入视角数、仅固定原位姿重建的消融对比、训练/测试跨物体划分细节、Fig. 2 中 <code>Tensor</code>/<code>TensorV2</code> 方法说明与定量指标、补充材料 Table S1/S3/S5 完整原表 <span class="tag tag-missing">原文未给出</span>。</p></li>
+</ul></div></details>
   </article>
 </main>
 <aside class="toc-col"><div class="toc-title">本页目录</div><nav id="toc"></nav></aside>

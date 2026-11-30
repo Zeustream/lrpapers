@@ -432,43 +432,139 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
     </div>
   </div>
   <article>
-<div class="kicker"><span class="kicker-code research">研究求解</span><span>Sun-2026-StereoWorldModel</span><span class="kicker-dot"></span><span>加入于 2026-11-30</span><span class="kicker-dot"></span><span>约 3 分钟阅读</span></div>
+<div class="kicker"><span class="kicker-code research">研究求解</span><span>Sun-2026-StereoWorldModel</span><span class="kicker-dot"></span><span>加入于 2026-11-30</span><span class="kicker-dot"></span><span>约 12 分钟阅读</span></div>
 <h1 id="stereo-world-model-camera-guided-stereo-video-generation-学习型精读" data-title="Stereo World Model: Camera-Guided Stereo Video Generation：学习型精读">Stereo World Model: Camera-Guided Stereo Video Generation：学习型精读<a class="anchor no-math" href="#stereo-world-model-camera-guided-stereo-video-generation-学习型精读" aria-label="本节链接">#</a></h1>
 <blockquote class="meta" data-label="文献信息"><p><strong>稳定 ID</strong>：<code>Sun-2026-StereoWorldModel</code><br>
 <strong>文献体裁</strong>：<code>研究求解型 (research)</code><br>
-<strong>作者 / 机构 / 载体 / 年份</strong>：Yang-Tian Sun、Zehuan Huang、Yifan Niu、Lin Ma、Yan-Pei Cao、Yuewen Ma、Xiaojuan Qi / 香港大学、VAST、ByteDance Pico / <em>CVPR</em>, 2026<br>
+<strong>作者 / 机构 / 载体 / 年份</strong>：Yang-Tian Sun（香港大学）, Zehuan Huang（项目负责人，VAST）, Yifan Niu（VAST）, Lin Ma（字节跳动 Pico）, Yan-Pei Cao（VAST）, Yuewen Ma（字节跳动 Pico）, Xiaojuan Qi（通讯，香港大学） / <em>CVPR 2026</em> 预印本（arXiv:2603.17375v1, 2026-03-18）<br>
 <strong>源文件</strong>：<span class="pdf-link" title="原 PDF 仅保存在本地，不随在线笔记公开">原 PDF 仅本地保存</span><br>
-<strong>阅读目的</strong>：理解世界模型怎样直接生成双目视频，以及双目输出距多视点光场屏还有什么接口工作。<br>
-<strong>证据说明</strong>：页码指 PDF 页码；对光场显示的推演单独标出。</p></blockquote>
+<strong>阅读目的</strong>：理解如何将预训练单目视频扩散模型（Wan2.2-TI2V-5B）低损改造成支持任意基线与内参的端到端相机引导双目世界模型，重点剖析正交 Token 扩展相机 RoPE 与极线分解立体注意力的设计依据与边界。<br>
+<strong>证据说明</strong>：正文锚定原文页码、公式与图表（主文 p. 1–12，补充材料 p. 13–16）；“合理重建”和“分析联想”均作标示，不等同于作者原话。</p></blockquote>
 <hr>
-<h2 id="核心问题" data-title="核心问题">核心问题<a class="anchor no-math" href="#核心问题" aria-label="本节链接">#</a></h2>
-<p>单目视频模型沿相机轨迹生成画面，却没有直接约束左右眼同一时刻的几何关系。Stereo World Model（StereoWorld）以双目初始图像和相机轨迹为条件，<strong>同时生成左、右视频</strong>，让时序变化、镜头运动与双目视差在同一模型内学习（Abstract；Fig. 3，PDF p. 1、4）。它是“世界模型直接输出显示所需视角”的重要案例；其直接目标是双目 VR/AR，而多视点裸眼屏需要更多视角。</p>
-<figure class="paper-fig"><img decoding="async" src="assets/Sun-2026-StereoWorldModel/fig3_architecture.png" alt="StereoWorld 网络示意" loading="lazy"><figcaption>图 1（原文 Fig. 3，PDF p. 4）：双目输入、相机轨迹条件、统一相机/帧位置编码与分解式双目注意力，共同生成左右视频。</figcaption></figure>
-<h2 id="深度学习层面的做法" data-title="深度学习层面的做法">深度学习层面的做法<a class="anchor no-math" href="#深度学习层面的做法" aria-label="本节链接">#</a></h2>
-<p>作者以预训练的 <strong>Wan2.2-TI2V-5B</strong> 视频扩散模型为底座。视频先由 3D VAE 压入时空潜变量，DiT 在潜空间去噪，再解码成 RGB 帧（Sec. 3.1，PDF p. 3–4）。后续训练加入两个与双目几何有关的设计：</p>
-<ol>
-<li><p><strong>统一相机/帧位置编码</strong>：把相机内参、位姿与帧位置编码到注意力 token，让模型识别“哪个眼睛、哪个时刻、哪条相机轨迹”。新增编码尽量保留预训练视频模型已有的视觉能力（Sec. 3.2，PDF p. 4–5）。</p></li>
-<li><p><strong>双目注意力分解</strong>：单眼内部学习空间和时间关系；左右眼之间只沿校正后的同一水平行建立对应，因为立体校正图的极线近似水平。这比所有像素跨眼、跨帧全连接注意力省计算，也强化视差匹配（Sec. 3.3、Eq. 9，PDF p. 5）。</p></li>
-</ol>
-<p>训练数据是带相机参数的双目视频，包含真实与合成、静态与动态场景；论文使用 <strong>24 张 NVIDIA H20</strong>，训练 <strong>20,000 步</strong>，批量 24，片段 49 帧、分辨率 480×640（Table 1；Sec. 4.1，PDF p. 5）。作者无需显式深度监督，双目几何主要从左右图像与相机关系中学习。这个规模说明完整模型训练超出小组前期仿真的合理范围；已发布权重或现有视频/场景模型更适合做上游试验。</p>
-<h2 id="实验与边界" data-title="实验与边界">实验与边界<a class="anchor no-math" href="#实验与边界" aria-label="本节链接">#</a></h2>
-<p>Table 2（PDF p. 7）中，StereoWorld 的 FVD 为 <strong>83.04</strong>，相机旋转误差 <strong>1.01</strong>、平移误差 <strong>0.11</strong>，生成速度 <strong>0.49 FPS</strong>；表中多数对比方法的双目结果依赖后续深度估计和另一眼视图补全。Fig. 4 对比显示，同步生成能减少左右眼细节错位和色调差异。这里的 FPS 是论文评测配置下的生成吞吐，不能当作 3D 显示实时播放帧率；生成好的视频仍可按播放帧率显示。</p>
-<figure class="paper-fig"><img decoding="async" src="assets/Sun-2026-StereoWorldModel/fig4_stereo_comparison.png" alt="StereoWorld 左右视图结果对比" loading="lazy"><figcaption>图 2（原文 Fig. 4，PDF p. 6）：不同方法生成的左右眼画面，可检查物体细节、遮挡和色彩是否同步。</figcaption></figure>
-<p>作者在附录指出，训练数据以静态、渲染场景为主，动态环境生成仍受限制；长序列后期还会出现质量下降（PDF p. 15）。所以“模型包含时间维度”描述生成条件和视频输出，并不保证所有动态行为都准确或长期稳定。</p>
-<h2 id="与裸眼光场屏的接口" data-title="与裸眼光场屏的接口">与裸眼光场屏的接口<a class="anchor no-math" href="#与裸眼光场屏的接口" aria-label="本节链接">#</a></h2>
-<p>双目视频在每个时刻只有<strong>两个方向样本</strong>。一块 40 或 96 视点光场屏需要密集视角图；直接把左右图复制到其他视点会产生台阶式视差。可比较两条路径：</p>
+<h2 id="一-进入问题现场" data-title="一、进入问题现场">一、进入问题现场<a class="anchor no-math" href="#一-进入问题现场" aria-label="本节链接">#</a></h2>
+<p>生成式世界模型通过给定初始观测、文本提示与相机轨迹/动作来预测未来场景演化，是沉浸式 VR/AR 与具身智能规划的核心基础（Sec. 1, p. 1–2）。现有世界模型主要沿两条模态路线发展，但均在几何保真与端到端立体呈现上存在结构性短板（Sec. 1–2, Fig. 2, p. 2–3）：</p>
 <ul>
-<li><p><strong>补齐视图</strong>：从同步左右帧估计深度或稠密对应，再生成中间视图，最后按屏幕标定交织。它需要处理遮挡暴露和跨时刻稳定性。</p></li>
-<li><p><strong>重建可渲染表示</strong>：将带相机条件的双目/多轨迹视频汇入动态 3DGS 或其他时变场景表示，再按屏幕视角阵列渲染。它更便于增加视点，也引入场景优化成本。</p></li>
+<li><p><strong>单目 RGB 世界模型（如 SEVA、ViewCrafter）</strong>：仅在二维外观空间演化，深度完全隐含且存在尺度歧义（scale ambiguity）；随着相机轨迹拉长，3D 几何误差不断累积，难以支撑需要真实度量尺度的机器人操作或导航。若要输出给 VR 头显观看，还必须外接“视频深度估计（DepthCrafter）→ 视角重投影 → 扩散补洞（StereoCrafter）”的多阶段后处理管线，不仅推理缓慢，而且在铁丝网、草丛等细碎结构与大面积色调处极易产生左右眼错位与色差（Sec. 2, p. 3; Fig. 4, p. 6）。</p></li>
+<li><p><strong>单目 RGB-D 世界模型（如 Voyager、DeepVerse、Aether）</strong>：试图引入显式深度通道，但深度预测往往依赖场景相关归一化、仍带尺度歧义且跨域不稳定；更棘手的是，深度通道与预训练 RGB 视频先验存在模态鸿沟，常出现 RGB 表面纹理（如地面阴影、墙面图案）反向渗入深度/视差图的伪影（Sec. 1, p. 2; Sec. 4.3.3, Fig. 6, p. 7–8）。</p></li>
 </ul>
-<p>这为本组提供一个清楚的对照实验：<strong>双目生成的时间与视差一致性</strong>能否在扩展成密集视点后保持？应同时测双目误差、EPI 连续性、显示编码后的串扰与观看舒适度。这里的两个接口方案是依据论文输出形式提出的研究延伸。</p>
-<h2 id="读后自测" data-title="读后自测">读后自测<a class="anchor no-math" href="#读后自测" aria-label="本节链接">#</a></h2>
+<p>因此，一个自然的转向是借鉴生物双目视觉，直接构建<strong>端到端相机引导的双目世界模型（Stereo World Model）</strong>：输入校正后的双目初始帧 \((I_{\text{left}}, I_{\text{right}})\)、场景描述与 6DoF 相机轨迹，直接同步生成左右目视频，让度量尺度几何从双目视差中自然涌现，同时保持输入输出完全处于预训练模型熟悉的纯 RGB 域（Sec. 1, Fig. 2, p. 2; Sec. 3, p. 3）。</p>
+<p>然而，把预训练单目视频 DiT（本文基于 <code>Wan2.2-TI2V-5B</code>）改造成双目世界模型，并不能靠“拼接左右目 + 注入相机参数”直接解决，而会立刻撞上三个技术障碍（Sec. 1, p. 2）：（1）绝对射线坐标（Plücker Ray）强绑定参考系，难以跨基线与跨内参泛化；（2）直接改写预训练骨干的 3D RoPE（如 PRoPE）会破坏注意力权重与位置频率的协同适配，导致预训练先验严重受损；（3）将左右目 Token 拼接做全 4D 时空-视角自注意力，二次复杂度会使计算开销显著上升。</p>
+<hr>
+<h2 id="二-跟随思路演化" data-title="二、跟随思路演化">二、跟随思路演化<a class="anchor no-math" href="#二-跟随思路演化" aria-label="本节链接">#</a></h2>
+<p>StereoWorld 围绕上述三个障碍，按“纯 RGB 双目范式定型 → 正交扩展相机 RoPE 保先验 → 极线分解削减 4D 注意力复杂度”三步推进。</p>
+<h3 id="转折-1-留在纯-rgb-模态内做双目联合生成-以视差替代显式深度监督" data-title="转折 1：留在纯 RGB 模态内做双目联合生成，以视差替代显式深度监督">转折 1：留在纯 RGB 模态内做双目联合生成，以视差替代显式深度监督<a class="anchor no-math" href="#转折-1-留在纯-rgb-模态内做双目联合生成-以视差替代显式深度监督" aria-label="本节链接">#</a></h3>
+<p>作者没有在潜空间里强行新增深度通道，而是用预训练 3D VAE 以视角无关的方式分别编码左右目视频得到 \(\{z_{\text{left}}, z_{\text{right}}\} \in \mathbb{R}^{f\times h\times w\times c}\)，在 Rectified Flow 框架下联合去噪（Sec. 3.1, Eq. 1, p. 3–4）。</p>
+<p><strong>为什么有效</strong>：这一选择一举绕开了 RGB-D 模型“模态错配 + 深度归一化失真 + 依赖稠密深度标注”三重负担。由于训练数据全部配有真实度量尺度的双目相机参数（涵盖 0.063 m、0.25 m 及可变基线，Table 1, p. 5），模型在纯 RGB 监督下被迫学习符合双目几何的左右视差；需要度量深度时，只需对生成的双目帧运行零样本立体匹配（如 <code>FoundationStereo</code>）即可按已知基线与焦距直接换算，全程<strong>无需任何深度监督</strong>（Sec. 4.3.3, p. 7–8）。补充材料还表明，双目初始帧提供的物理几何锚点甚至反向提升了单目视角的生成质量——同等参数与算力下，<code>Ours Stereo</code> 的 FID（111.36 vs 126.83）、FVD（83.04 vs 96.87）与相机精度均显著优于 <code>Ours Monocular</code>（Table 2, p. 7; Sec. S3, p. 15）。</p>
+<blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：为了让同一个模型兼容不同基线（0.063 m 到 0.25 m 甚至更宽）和不同内参的双目轨迹，必须引入相对相机位置编码。但像 PRoPE 那样把原有 3D RoPE 的一半维度改写为相机投影矩阵，会导致预训练视频 DiT 在微调第 0 步就退化为条纹图（Fig. 7）。怎样才能在完整保留原 3D RoPE 的前提下，注入相对相机编码并让它稳定收敛？</p></blockquote>
+<h3 id="转折-2-正交扩展-token-维度的统一相机-帧-rope-unified-camera-frame-rope-与时间权重拷贝初始化" data-title="转折 2：正交扩展 Token 维度的统一相机-帧 RoPE（Unified Camera-Frame RoPE）与时间权重拷贝初始化">转折 2：正交扩展 Token 维度的统一相机-帧 RoPE（Unified Camera-Frame RoPE）与时间权重拷贝初始化<a class="anchor no-math" href="#转折-2-正交扩展-token-维度的统一相机-帧-rope-unified-camera-frame-rope-与时间权重拷贝初始化" aria-label="本节链接">#</a></h3>
+<p><strong>论文的选择</strong>：不改写原 \(d\) 维 3D RoPE，而是把注意力层的 Query 和 Key 维度从 \(d\) <strong>扩展</strong>到 \(d&#x27; = d + d_c\)，拼接出专门的相机子空间 \(\tilde{q} = [q;\, q_{\text{cam}}] \in \mathbb{R}^{d+d_c}\)，并在扩展后的维度上构造分块对角旋转矩阵（Sec. 3.2, Eqs. 6–8, p. 5; Fig. 3 右上, p. 4）：</p>
+<div class="math-block">$$\tilde{R}_{t,x,y}^{\text{cam}_t}(d + d_c) = \begin{pmatrix} R_{\Delta t,\Delta x,\Delta y}(d) &amp; 0 \\ 0 &amp; I_{d_c/4} \otimes P_t \end{pmatrix}, \qquad P_t = \begin{pmatrix} K_t &amp; 0 \\ 0 &amp; 1 \end{pmatrix} T_t$$</div>
+<figure class="paper-fig"><img decoding="async" src="assets/Sun-2026-StereoWorldModel/fig3_architecture.png" alt="Fig. 3 StereoWorld 整体架构示意图" loading="lazy"><figcaption>图 1（原文 Fig. 3, p. 4）：StereoWorld 架构。右上展示了在原始 3D RoPE 旁正交扩展相机 RoPE 子空间并采用 Copy Init；右下展示了将全 4D 注意力分解为视角内 <code>Attn_3D</code> 与跨视角同行 <code>Attn_row</code> 并相加的立体感知注意力块。</figcaption></figure>
+<p>这样一来，前 \(d\times d\) 块与预训练 <code>Wan2.2</code> 的原始时空 RoPE 完全一致，后 \(d_c\times d_c\) 块以相对形式 \(\tilde{R}^{\text{cam}_{t_1}}(\tilde{R}^{\text{cam}_{t_2}})^\top\) 统一编码任意两帧、左右两眼之间的相对相机内参与外参变换。</p>
+<p>紧接着，作者发现新扩展出的 \(q_{\text{cam}}, k_{\text{cam}}\) 投影权重如何初始化至关重要（Sec. 3.2, p. 5; Fig. 7, p. 8）：</p>
+<ul>
+<li><p><strong>Zero Init</strong>：虽然第 0 步输出与原模型完全一致，但初始梯度过小，相机控制信号难以激活，训练 10k 步后相机误差仍高达 RotErr 1.81 / TransErr 0.24（Table 4, p. 8）。</p></li>
+<li><p><strong>Copy Init（论文最终方案）</strong>：直接用原模型<strong>时间注意力子空间的权重</strong>初始化相机投影层。因为相机位姿与时间帧索引同样作用于帧级（frame-level）关系，这一初始化既在第 0 步基本保住了原模型画质，又为相对相机推理提供了极佳的优化起点，将 RotErr / TransErr 压低至 1.16 / 0.15，FID 从 PRoPE 的 144.45 降至 122.41（Table 4 &amp; Fig. 7, p. 8）。</p></li>
+</ul>
+<figure class="paper-fig"><img decoding="async" src="assets/Sun-2026-StereoWorldModel/fig7_rope_ablation.png" alt="Fig. 7 不同相机注入与初始化策略消融对比" loading="lazy"><figcaption>图 2（原文 Fig. 7, p. 8）：PRoPE、Ours Zero Init 与 Ours Copy Init 在 Step=0 和 Step=10k 的生成效果对比。PRoPE 在 Step=0 破坏预训练先验退化为条纹；Zero Init 保留了画质但相机收敛慢；Copy Init 同时兼顾先验保留与最高相机精度。</figcaption></figure>
+<p><strong>代价</strong>：扩展 Query/Key 维度引入了额外的线性投影参数与少量注意力点积开销（\(d \to d+d_c\)），且原文未公开 \(d_c\) 的具体维度配置 <span class="tag tag-missing">原文未给出</span>。</p>
+<blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：把左右目潜特征拼接成 \(b \times 2f \times h \times w \times c\) 后，若直接做全 4D 自注意力（<code>Attn_4D</code>），序列长度翻倍会让注意力计算量增至单目视频的 4 倍。但对于已经做过极线校正（rectified）的双目图像，左眼第 \(y\) 行的某个像素在右眼中可能出现在哪里？能否利用这一几何约束大幅削减跨视角注意力的计算？</p></blockquote>
+<h3 id="转折-3-利用水平极线先验将-4d-注意力分解为-视角内-3d-跨视角同行-1d" data-title="转折 3：利用水平极线先验将 4D 注意力分解为“视角内 3D + 跨视角同行 1D”">转折 3：利用水平极线先验将 4D 注意力分解为“视角内 3D + 跨视角同行 1D”<a class="anchor no-math" href="#转折-3-利用水平极线先验将-4d-注意力分解为-视角内-3d-跨视角同行-1d" aria-label="本节链接">#</a></h3>
+<p><strong>论文的选择</strong>：提出<strong>立体感知注意力（Stereo-Aware Attention）</strong>（Sec. 3.3, Eq. 9, p. 5; Fig. 3 右下, p. 4）。在经过极线校正的双目相机中，同一时刻左右眼的对应点严格落在<strong>同一水平扫描行</strong>上。因此，无需让左眼某像素去注意右眼所有帧、所有行的 Token，而是将全 4D 注意力并行拆解为两支并相加：</p>
+<div class="math-block">$$f^{\text{out}} = \text{Attn}_{\text{3D}}(f^{\text{in}}) + \text{Attn}_{\text{row}}(f^{\text{in}})$$</div>
+<ul>
+<li><code>Attn_3D</code>：在左目与右目内部各自独立计算 3D 时空自注意力（张量重排为 \((b\times 2)\times(fhw)\times c\)），负责单目时间连贯与空间语义；</li>
+<li><code>Attn_row</code>：仅在同一时间步、同一水平行内的左右目 Token 之间计算 1D 行注意力（张量重排为 \((b\times f\times h)\times 2w\times c\)），专门负责对齐双目视差与细粒度纹理一致。</li>
+</ul>
+<p><strong>为什么有效</strong>：这在工程直觉上与经典双目立体匹配中“沿水平扫描线做 1D 代价聚合”完全同构 <span class="tag tag-assoc">分析联想</span>。理论计算量从 \(16 b f^2 h^2 w^2 d\) 降至 \(8 b f^2 h^2 w^2 d + 4 b f h w^2 d\)——以本文潜空间尺寸（\(f=13, h=15, w=20, d=128\)）计，注意力 FLOPs 从 \(3.115\times 10^{10}\) 降至 \(1.561\times 10^{10}\)，<strong>削减约 50%</strong>，实测推理速度从 0.34 FPS 提升至 0.49 FPS（+44%），同时左右眼匹配像素数（Mat. Pix.）与 4D 注意力基本持平（4.52K vs 4.51K，Sec. S1.2, p. 13; Table 5, p. 8）。</p>
+<p><strong>代价与延伸</strong>：<code>Attn_row</code> 强依赖双目输入与目标相机轨迹满足<strong>水平极线对齐</strong>；且双目同生基础版仍受限于双向注意力，只能生成 49 帧、0.49 FPS。为此，作者进一步验证了沿用 <code>Self-Forcing</code> 的两阶段因果蒸馏（4 步 ODE 蒸馏 + 双目独立 KV-Cache 自回归 DMD 蒸馏），将速度提至 5–5.6 FPS 并把长度扩展到 10 秒 / 192 帧，但长程退化问题仍未根除（Sec. 4.4.3, p. 7–8; Sec. S2.3, p. 13, 15–16）。</p>
+<hr>
+<h2 id="三-拆解承重机制" data-title="三、拆解承重机制">三、拆解承重机制<a class="anchor no-math" href="#三-拆解承重机制" aria-label="本节链接">#</a></h2>
+<p>StereoWorld 的核心性能由三个机制共同承重：</p>
+<h3 id="机制-1-统一相机-帧-rope-与-copy-init" data-title="机制 1：统一相机-帧 RoPE 与 Copy Init">机制 1：统一相机-帧 RoPE 与 Copy Init<a class="anchor no-math" href="#机制-1-统一相机-帧-rope-与-copy-init" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：输入双目潜变量 \(\{z_{\text{left}}, z_{\text{right}}\}\) 与各帧各眼相机矩阵 \((K_t, T_t)\) → 原 \(d\) 维子空间施加 3D M-RoPE → 扩展 \(d_c\) 维子空间（由原时间注意力权重 Copy Init）施加 \(I_{d_c/4}\otimes P_t\) 旋转 → 内积自然产生相对时空与相对相机变换 \(\tilde{R}_{\Delta t,\Delta x,\Delta y}^{\Delta\text{cam}}\)（Sec. 3.2, Eqs. 6–8, p. 5）。</p></li>
+<li><p><strong>物理/数学意义</strong>：利用投影矩阵的克罗内克积结构，把不同内参、不同基线的绝对相机位姿转为注意力内积里的相对变换，使同一模型能统一吸收 Stereo4D（0.063 m）、TartanAir（0.25 m）与 DynamicReplica/VKitti（可变基线）五类混合数据，并在测试时外推至 0.42 m 以上的 OOD 大基线（Table 1, p. 5; Sec. S4, Fig. 14, p. 16）。</p></li>
+<li><p><strong>去掉后的影响</strong>：退回 Plücker Ray 绝对编码，FID 恶化至 142.46、RotErr/TransErr 升至 1.52/0.21；改用直接覆写 RoPE 的 PRoPE，FID 恶化至 144.45、Step=0 先验失效；改用 Zero Init 则相机误差恶化至 RotErr 1.81 / TransErr 0.24（Table 4 &amp; Fig. 7, p. 8）。</p></li>
+</ul>
+<h3 id="机制-2-极线分解立体感知注意力-attn_3d-attn_row" data-title="机制 2：极线分解立体感知注意力（Attn_3D + Attn_row）">机制 2：极线分解立体感知注意力（<code>Attn_3D + Attn_row</code>）<a class="anchor no-math" href="#机制-2-极线分解立体感知注意力-attn_3d-attn_row" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：特征 \(f^{\text{in}} \in \mathbb{R}^{b\times 2f\times h\times w\times c}\) 分两路并行：一路沿视角维拆入 batch 执行视角内 3D 时空注意力，另一路沿帧与行拆入 batch 执行同扫描线 \(2w\) 长度的跨眼行注意力，两路输出逐元素相加（Sec. 3.3, Eq. 9, p. 5; Fig. 3, p. 4）。</p></li>
+<li><p><strong>计算复杂度公式</strong>（Sec. S1.2, Eqs. 11–13, p. 13）：</p>
+<div class="math-block">$$\text{FLOPs}_{\text{Attn}_{4\text{D}}} = 16 b f^2 h^2 w^2 d \quad \longrightarrow \quad \text{FLOPs}_{\text{Stereo}} = 8 b f^2 h^2 w^2 d + 4 b f h w^2 d$$</div>
+<p>当 \(f=13, h=15, w=20\) 时，行注意力仅占总注意力 FLOPs 的不到 0.3%，几乎以零增量代价完成了跨眼视差对齐，整体注意力计算量减半。</p></li>
+<li><p><strong>去掉后的影响</strong>：换回全 4D 注意力后，FLOPs 翻倍（\(3.11\times 10^{10}\) vs \(1.56\times 10^{10}\)），FPS 下降 31%（0.49 → 0.34），而视图同步匹配点数基本无增益（4.51K vs 4.52K，仅 CLIP-V 从 96.63 微升至 97.50，Table 5, p. 8）。</p></li>
+</ul>
+<h3 id="机制-3-双目因果-kv-cache-长视频蒸馏-扩展能力" data-title="机制 3：双目因果 KV-Cache 长视频蒸馏（扩展能力）">机制 3：双目因果 KV-Cache 长视频蒸馏（扩展能力）<a class="anchor no-math" href="#机制-3-双目因果-kv-cache-长视频蒸馏-扩展能力" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：第一阶段将双向注意力替换为双目因果掩膜（每步同步生成左右目一对块，Fig. 8, p. 13），将扩散采样蒸馏为 4 步 ODE；第二阶段执行自回归 rollout + 分布匹配蒸馏（DMD Loss），并在每步分别维护左目与右目两套携带 Unified Camera-Frame RoPE 的 KV-Cache（Sec. 4.4.3, p. 7–8; Sec. S2.3, p. 13, 15）。</p></li>
+<li><p><strong>去掉后的影响</strong>：不经蒸馏时，模型被双向注意力限制在 49 帧固定长度与 0.49 FPS；蒸馏后可生成 10 秒（192 帧）交互长视频，速度提升约 10×（至 5–5.6 FPS），但长序列后段仍会出现画质与结构退化（Sec. S2.3, Fig. 12, p. 15–16）。</p></li>
+</ul>
+<hr>
+<h2 id="四-实验如何回答问题" data-title="四、实验如何回答问题">四、实验如何回答问题<a class="anchor no-math" href="#四-实验如何回答问题" aria-label="本节链接">#</a></h2>
+<p>论文在 5 个混合双目数据集（总计 78,235 段 49 帧、\(480\times 640\) 片段）上用 24 张 H20 GPU 微调 <code>Wan2.2-TI2V-5B</code> 20k 步，并在 435 个跨室内外与多基线的评估样本（来自 FoundationStereo、UnrealStereo4K、TartanAir 测试集与真实 Middlebury）上对比 5 个 SOTA 世界模型 + <code>StereoCrafter</code> 后处理管线以及自建单目对照 <code>Ours Monocular</code>（Sec. 4.1–4.3, Table 1–2, p. 5–7）。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>实验问题</th><th>对照与指标</th><th>观察结果</th><th>它改变了什么理解</th><th>原文位置</th></tr></thead>
+<tbody>
+<tr><td>1. 端到端双目相比“单目+后处理转立体”强多少？</td><td>对比 Voyager / DeepVerse / Aether / SEVA / ViewCrafter（+StereoCrafter）的 FID、FVD、RotErr、TransErr、Mat. Pix.、FVD-V、CLIP-V、FPS</td><td>StereoWorld 几乎全线第一：FID <strong>111.36</strong>（次优 185.72）、FVD <strong>83.04</strong>（次优 152.97）、RotErr <strong>1.01</strong>、TransErr <strong>0.11</strong>、FVD-V <strong>22.00</strong>（次优 31.10）、CLIP-V <strong>97.50</strong>（次优 94.73）、FPS <strong>0.49</strong>（次优 0.35，较多数基线快 &gt;3×）；VBench 美学/成像质量亦最高（44.27 / 66.51）</td><td>证实端到端双目不仅消除后处理误差累积与色差，而且在速度与左右眼一致性上同步领先；仅时间闪烁/背景一致性略逊于部分基线（Table 3）</td><td>Table 2–3, p. 7; Fig. 4–5, p. 6–7</td></tr>
+<tr><td>2. 双目联合建模是否反而有益于单目质量与无深度视差？</td><td>同参数同算力对照 <code>Ours Monocular</code>；对比 Voyager/Aether 视差图与 OOD 大基线（0.25→0.75 m）</td><td><code>Ours Stereo</code> 在 FID（111.36 vs 126.83）、FVD（83.04 vs 96.87）和相机误差（RotErr 1.01 vs 1.36）全面优于 <code>Ours Monocular</code>；无深度监督下经 FoundationStereo 恢复的视差无 RGB 纹理渗入，且外推至 0.42 m 基线仍准于 Depth Anything V2</td><td>推翻“多生成一眼会拖累画质”的直觉：双目几何锚点实质上减少了遮挡幻觉并强化了真实度量几何推理</td><td>Table 2, p. 7; Fig. 6, p. 8; Sec. S3–S4, Fig. 13–14, p. 15–16</td></tr>
+<tr><td>3. 正交扩展 Camera-Frame RoPE + Copy Init 相比 Plücker/PRoPE/Zero Init 提升多大？</td><td>TartanAir 上消融 4 种相机注入策略的 FID、FVD、RotErr、TransErr</td><td>Copy Init 全面领先：FID <strong>122.41</strong> / FVD <strong>93.17</strong> / RotErr <strong>1.16</strong> / TransErr <strong>0.15</strong>；PRoPE（144.45 / 128.32 / 1.33 / 0.18）与 Plücker（142.46 / 130.39 / 1.52 / 0.21）画质与轨迹俱弱；Zero Init 画质尚可（131.07）但相机最差（1.81 / 0.24）</td><td>清晰验证了“正交保先验”与“时间权重 Copy Init 促收敛”缺一不可</td><td>Table 4 &amp; Fig. 7, p. 8</td></tr>
+<tr><td>4. 极线分解立体注意力相对全 4D 注意力损失多少精度？</td><td>对比 <code>4D Attn</code> 与 <code>Stereo Attn</code> 的视觉质量、视图同步、FLOPs 与 FPS</td><td>FLOPs 减半（\(3.11\to 1.56\times 10^{10}\)），FPS 提速 44%（0.34 → <strong>0.49</strong>），Mat. Pix. 反略高（4.52K vs 4.51K），仅 CLIP-T（25.43 vs 25.74）与 CLIP-V（96.63 vs 97.50）微降</td><td>证明水平极线分解是极高性价比的几何归纳偏置，用极小指标折中换取了近 2× 注意力加速</td><td>Table 5, p. 8; Sec. S1.2, p. 13</td></tr>
+</tbody></table></div>
+<figure class="paper-fig"><img decoding="async" src="assets/Sun-2026-StereoWorldModel/fig4_stereo_comparison.png" alt="Fig. 4 与 SOTA 单目转立体管线的双目视频对比" loading="lazy"><figcaption>图 3（原文 Fig. 4, p. 6）：与 Aether、DeepVerse、SEVA、ViewCrafter（均接 StereoCrafter 后处理）的双目对比。后处理基线在细碎枝叶、货架与天空色调上出现左右眼错位或色差（红框处），StereoWorld 端到端保持了细节与色调一致。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Sun-2026-StereoWorldModel/fig6_disparity_comparison.png" alt="Fig. 6 无深度监督下的双目视差对比" loading="lazy"><figcaption>图 4（原文 Fig. 6, p. 8）：与 RGB-D 世界模型（Voyager、Aether）的视差图对比。RGB-D 基线常把 RGB 阴影或纹理误渗入视差图，而 StereoWorld 仅凭纯 RGB 双目训练再做立体匹配，得到了更干净锐利的几何结构。</figcaption></figure>
+<hr>
+<h2 id="五-理解校正" data-title="五、理解校正">五、理解校正<a class="anchor no-math" href="#五-理解校正" aria-label="本节链接">#</a></h2>
 <ol>
-<li>为什么双目视频比单目视频更直接地约束深度？</li>
-<li>极线注意力为何主要沿水平行进行？</li>
-<li>两个视图足以构成双目立体感；为什么光场屏通常仍需要几十个视图？</li>
+<li><p><strong>论文最有力地证明了什么？</strong><br>
+在预训练视频 DiT 上，通过“正交扩展 Token 维度的相机 RoPE（配合时间权重 Copy Init）”与“极线分解的 <code>Attn_3D + Attn_row</code>”，可以在纯 RGB 模态内以极低先验破坏和减半的注意力算力实现端到端相机引导双目生成，在画质、相机跟随、左右眼同步与推理效率上全面超越“单目世界模型 + 后处理转立体”管线，甚至反哺单目质量（Table 2, 4, 5, p. 7–8）。</p></li>
+<li><p><strong>一个重要适用边界</strong>：<br>
+模型目前<strong>主要局限于静态场景</strong>——训练集中高达约 82.6% 的片段（64,601 / 78,235）来自静态合成数据 TartanAir 与 TartanAirGround（Table 1, p. 5; Sec. S5, p. 16）；同时缺乏显式场景级空间记忆，长轨迹或大视角推进时可能凭空“长出”前后矛盾的物体（如 Fig. 15 逐渐冒出的蓝色路牌，p. 16）。此外，基础模型仅 0.49 FPS（\(480\times 640\)，49 帧）远未达 VR 实时刷新需求，且 <code>Attn_row</code> 前提是双目经过水平极线校正。</p></li>
+<li><p><strong>最影响理解的证据缺口</strong>：<br>
+VR 头显用户研究（Fig. 10, p. 15）只给柱状图，未披露<strong>受试人数、头显型号、评测时长与统计显著性</strong> <span class="tag tag-missing">原文未给出</span>；具身智能实验（DROID 机械臂微调，Sec. 4.4.2 &amp; Fig. 11, p. 7, 15）仅有定性生成与视差展示，缺乏下游策略成功率的定量验证；关键超参（如扩展相机维度 \(d_c\)）与测速 GPU 型号为 <span class="tag tag-missing">原文未给出</span>；另外，正文与附表存在若干印刷/标注瑕疵（如 Table 4 误标 <code>CLIP-F↓</code>、<code>TransErr↑</code>，Table 5 重复标注两个 <code>CLIP-V↑</code>，以及蒸馏后速度在正文写 <code>5.6 FPS</code> 而补充材料写 <code>5 FPS</code>，p. 8, 15）。</p></li>
+<li><p><strong>读者最容易产生的误解</strong>：<br>
+容易误以为 StereoWorld “直接输出了度量深度图”或“已经能直接实时驱动 VR 头显做动态世界探索”。实际上，它只输出左右目 RGB 视频，度量深度仍需外部立体匹配器（如 FoundationStereo）二次提取；且实时与长程交互高度依赖因果蒸馏，而蒸馏后的长序列后段仍存在明显退化（Sec. S2.3 &amp; S5, p. 15–16）。</p></li>
 </ol>
-<details><summary>展开参考思路</summary><div class="details-body"><p>左右眼成像差异提供视差和几何线索。校正后的双目图中，对应点主要沿同一水平行移动。光场屏在不同观察位置需要连续改变入眼视图，密集采样能支持多人视区与移动视差，具体数量取决于设备设计。</p></div></details>
+<hr>
+<h2 id="六-继续思考与技术联想" data-title="六、继续思考与技术联想">六、继续思考与技术联想<a class="anchor no-math" href="#六-继续思考与技术联想" aria-label="本节链接">#</a></h2>
+<ol>
+<li><p><strong>接入空间记忆机制以弥补场景级长程一致性</strong> <span class="tag tag-rel">原文关系</span> <span class="tag tag-assoc">分析联想</span>：作者在 Sec. S5（p. 16）指出可结合 <code>VMem</code> / <code>SPMem</code> 解决 Fig. 15 的物体凭空出现问题；与本库收录的 <code>Schneider-2025-WorldExplorer</code>（用多轨迹视频扩散重建可导航 3DGS 场景）对照看，StereoWorld 天然产出的度量双目几何可以直接充当无深度估计漂移的增量 3D 记忆索引，减少外部重建模块误差。</p></li>
+<li><p><strong>从双目 VR 延伸至多视点裸眼 3D 光场屏生成</strong> <span class="tag tag-assoc">分析联想</span> <span class="tag tag-clue">待查外部线索</span>：当前 StereoWorld 仅针对双目（2 视角）利用水平极线做 <code>Attn_row</code>，而裸眼柱透镜光场屏（如本库 <code>Yang-2024-DirectL</code>、<code>Song-2025-EYE3</code>、<code>Zhang-2026-Ref2Light</code>）同样构成水平共面且极线平行的多相机阵列（1D 水平视差）。将 StereoWorld 的“正交扩展 Camera-Frame RoPE + 水平同行跨视角注意力”从 \(2w\) 推广到 \(K\) 个稀疏水平角锚点（\(Kw\)），有望成为面向动态通用场景的生成式裸眼 3D 视频世界模型底座。</p></li>
+<li><p><strong>单双目混合训练以突破动态双目数据稀缺瓶颈</strong> <span class="tag tag-rel">原文关系</span> <span class="tag tag-clue">待查外部线索</span>：由于高质量动态真实双目视频（如 Stereo4D）远少于海量单目动态视频，借鉴 <code>Attn_3D</code> 与 <code>Attn_row</code> 天然解耦的特点，可在单目动态数据上仅训练 <code>Attn_3D</code> 分支维持动态物理演化先验，在双目数据上联合训练 <code>Attn_row</code> 与 Camera-Frame RoPE 维持度量视差，从而缓解当前静态场景偏置。</p></li>
+</ol>
+<hr>
+<h2 id="七-学习回收" data-title="七、学习回收">七、学习回收<a class="anchor no-math" href="#七-学习回收" aria-label="本节链接">#</a></h2>
+<h3 id="应记住的三个洞见" data-title="应记住的三个洞见">应记住的三个洞见<a class="anchor no-math" href="#应记住的三个洞见" aria-label="本节链接">#</a></h3>
+<ol>
+<li><p><strong>纯 RGB 双目联合生成优于 RGB-D 与后处理转立体</strong>：针对单目深度尺度歧义与后处理误差累积，在预训练 RGB 域内直接联合生成双目视频，免去了深度监督与模态错配，同时借双目几何锚点反哺单目视觉质量与相机精度。</p></li>
+<li><p><strong>正交扩展维度 + Copy Init 是微调视频 DiT 注入相机编码的稳健范式</strong>：针对直接改写 RoPE（PRoPE）破坏预训练先验、零初始化收敛慢的问题，在原 3D RoPE 旁正交扩展相机旋转子空间并用时间注意力权重初始化，兼顾了第 0 步保真与跨基线高精度收敛。</p></li>
+<li><p><strong>水平极线先验可将 4D 双目注意力计算量减半</strong>：针对全 4D 注意力 \(O((2fhw)^2)\) 的二次瓶颈，利用校正双目的水平扫描线对应约束拆解为 <code>Attn_3D + Attn_row</code>，在近乎不损左右眼匹配精度的前提下将注意力 FLOPs 减半、吞吐提升 44%。</p></li>
+</ol>
+<h3 id="方法因果链" data-title="方法因果链">方法因果链<a class="anchor no-math" href="#方法因果链" aria-label="本节链接">#</a></h3>
+<div class="code-wrap"><pre><code class="language-text">单目世界模型缺度量深度、RGB-D 有模态鸿沟与纹理渗入、后处理转立体慢且左右眼错位
+→ 保留纯 RGB 模态，用视角无关 3D VAE 编码双目潜变量，靠真实基线双目数据无深度监督学习视差
+→ 面向预训练 Wan2.2-TI2V-5B，正交扩展 Token 维度构造 Unified Camera-Frame RoPE（保留原 3D RoPE），并用时间权重 Copy Init 加速收敛
+→ 依据校正双目水平极线先验，将全 4D 注意力拆为视角内 Attn_3D + 跨眼同行 Attn_row，FLOPs 减半、提速 44%
+→ 可进一步经 4 步 ODE + 双目 KV-Cache DMD 因果蒸馏扩展至 10 秒 / ~5 FPS 交互长视频
+→ 适用边界：82.6% 为静态合成训练数据（动态弱）、缺长程空间记忆、依赖极线校正、长蒸馏后段退化</code></pre></div>
+<h3 id="自测问题" data-title="自测问题">自测问题<a class="anchor no-math" href="#自测问题" aria-label="本节链接">#</a></h3>
+<ol>
+<li><strong>为什么 StereoWorld 不直接采用 PRoPE 改写原 3D RoPE，也不用 Zero Init 初始化新扩展的相机子空间？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>预训练视频 DiT（Wan2.2）的注意力权重、归一化统计量与原 3D RoPE 的频率划分高度协同适配，直接按 PRoPE 重参数化会破坏先验，导致 Step=0 输出退化为条纹且最终 FID 恶化（144.45 vs 122.41）。正交扩展维度后，若用 Zero Init 虽能保住 Step=0 画质，但相机信号初始梯度太弱、难以激活（RotErr 1.81 / TransErr 0.24）；用同属帧级关系的时间注意力权重做 Copy Init，既微扰原模型又提供了良好的帧间相对建模起点（RotErr 1.16 / TransErr 0.15）。</p></div></details></li>
+<li><strong><code>Stereo-Aware Attention</code> 将全 4D 注意力拆成 <code>Attn_3D + Attn_row</code> 的几何前提是什么？为什么 FLOPs 能减少约一半？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>几何前提是双目相机经过极线校正（rectified），同一时刻左右眼的对应点严格落在同一水平扫描行上，因此跨视角交互无需全图两两匹配，只需在同一时间步的同行 \(2w\) 个 Token 间计算 1D 注意力。全 4D 注意力计算量为 \(16bf^2h^2w^2d\)；拆分后两支单目 3D 注意力合计 \(8bf^2h^2w^2d\)（减半），跨眼同行注意力仅 \(4bfhw^2d\)（占比不足 0.3%），故总注意力 FLOPs 降低约 2×。</p></div></details></li>
+<li><strong>同等参数与算力下，为什么 <code>Ours Stereo</code> 在单目视角指标（FID/FVD/相机精度）上反而超过了 <code>Ours Monocular</code>？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>单目模型仅依赖单张初始条件帧，在遮挡揭示和大幅度相机运动下容易因缺乏真实深度约束而产生不合理的几何幻觉；双目模型输入左右两张条件帧并经立体感知注意力交互，提供了真实的物理视差锚点，使模型对场景 3D 结构与相机运动尺度的推理更准确，从而同时提升了外观保真度与轨迹一致性。</p></div></details></li>
+</ol>
+<h3 id="原文速查" data-title="原文速查">原文速查<a class="anchor no-math" href="#原文速查" aria-label="本节链接">#</a></h3>
+<details><summary>展开原文关键参数、图表与未给出信息速查</summary><div class="details-body"><ul>
+<li><p><strong>基础模型与训练配置（Sec. 4.1, Table 1, p. 5）</strong>：基于 <code>Wan2.2-TI2V-5B</code>（3D VAE + DiT + Rectified Flow）；49 帧、\(480\times 640\)；AdamW <code>lr=1e-4</code>，Batch Size 24，20k 步，24× NVIDIA H20 GPU。训练数据 5 组共 78,235 段：Stereo4D（11,718，0.063 m，动态真实）、TartanAir（6,433，0.25 m，静态合成）、TartanAirGround（58,168，0.25 m，静态合成）、DynamicReplica（1,686，可变基线，动态合成）、VKitti（230，可变基线，动态合成）。</p></li>
+<li><p><strong>评估集与指标（Sec. 4.2, p. 5–6; Sec. S1.1, p. 13）</strong>：435 个双目测试样本（TartanAirGround 约 280 段 + UnrealStereo4K/Middlebury 约 160 段 OOD 随机轨迹，含 \(z\) 轴平移 \([-20,-4]\cup[4,20]\) m 与 \(y\) 轴旋转 \([-150^\circ,-50^\circ]\cup[50^\circ,150^\circ]\)，Qwen2.5-VL 生成描述）；相机位姿由 VGGT 提取，匹配像素由 GIM 计算，视差由 FoundationStereo 提取。</p></li>
+<li><p><strong>主对比表（Table 2–3, p. 7）</strong>：<code>Ours Stereo</code>：<code>FID 111.36 / FVD 83.04 / CLIP-T 25.74 / CLIP-F 97.55 / RotErr 1.01 / TransErr 0.11 / Mat. Pix. 4.56K / FVD-V 22.00 / CLIP-V 97.50 / FPS 0.49</code>；<code>Ours Monocular</code>：<code>FID 126.83 / FVD 96.87 / RotErr 1.36 / TransErr 0.14</code>；次优竞品多在 FID 185–227、FVD 153–186、FVD-V 31–55、FPS 0.03–0.35。</p></li>
+<li><p><strong>消融数据（Table 4–5, p. 8; Sec. S1.2, p. 13）</strong>：相机注入 <code>Copy Init</code>（FID 122.41 / RotErr 1.16 / TransErr 0.15）优于 <code>Zero Init</code>（131.07 / 1.81 / 0.24）、<code>PRoPE</code>（144.45 / 1.33 / 0.18）与 <code>Plücker Ray</code>（142.46 / 1.52 / 0.21）；注意力分解 <code>Stereo Attn</code> vs <code>4D Attn</code>：FLOPs \(1.56\times 10^{10}\) vs \(3.11\times 10^{10}\)，FPS 0.49 vs 0.34，Mat. Pix. 4.52K vs 4.51K。</p></li>
+<li><p><strong>关键图表索引</strong>：<code>Fig. 2 (p. 2)</code> 模态对比；<code>Fig. 3 (p. 4)</code> 总体架构；<code>Fig. 4 (p. 6)</code> 双目对比；<code>Fig. 5 (p. 7)</code> 相机轨迹对比；<code>Fig. 6 (p. 8)</code> 无深度监督视差对比；<code>Fig. 7 (p. 8)</code> 相机注入消融；<code>Fig. 8 (p. 13)</code> 因果蒸馏掩膜；<code>Fig. 14–15 (p. 16)</code> OOD 基线外推与失败案例。</p></li>
+<li><p><strong>原文未给出信息</strong>：扩展相机子空间维度 \(d_c\) 的具体数值；推理测速所用 GPU 型号与去噪步数；VR 用户研究的参与人数、头显型号与统计检验；具身操作下游策略定量成功率 <span class="tag tag-missing">原文未给出</span>。</p></li>
+</ul></div></details>
   </article>
 </main>
 <aside class="toc-col"><div class="toc-title">本页目录</div><nav id="toc"></nav></aside>

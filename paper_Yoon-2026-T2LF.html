@@ -432,40 +432,140 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
     </div>
   </div>
   <article>
-<div class="kicker"><span class="kicker-code research">研究求解</span><span>Yoon-2026-T2LF</span><span class="kicker-dot"></span><span>加入于 2026-11-30</span><span class="kicker-dot"></span><span>约 3 分钟阅读</span></div>
+<div class="kicker"><span class="kicker-code research">研究求解</span><span>Yoon-2026-T2LF</span><span class="kicker-dot"></span><span>加入于 2026-11-30</span><span class="kicker-dot"></span><span>约 12 分钟阅读</span></div>
 <h1 id="t2lf-llm-guided-multimodal-diffusion-for-text-to-light-field-synthesis-学习型精读" data-title="T2LF: LLM-Guided Multimodal Diffusion for Text-to-Light Field Synthesis：学习型精读">T2LF: LLM-Guided Multimodal Diffusion for Text-to-Light Field Synthesis：学习型精读<a class="anchor no-math" href="#t2lf-llm-guided-multimodal-diffusion-for-text-to-light-field-synthesis-学习型精读" aria-label="本节链接">#</a></h1>
 <blockquote class="meta" data-label="文献信息"><p><strong>稳定 ID</strong>：<code>Yoon-2026-T2LF</code><br>
 <strong>文献体裁</strong>：<code>研究求解型 (research)</code><br>
-<strong>作者 / 机构 / 载体 / 年份</strong>：Soyoung Yoon、Namhyuk Ahn、In Kyu Park / 仁荷大学 / <em>WACV</em>, 2026<br>
+<strong>作者 / 机构 / 载体 / 年份</strong>：Soyoung Yoon, Namhyuk Ahn, In Kyu Park（韩国仁荷大学电子与计算机工程系 / Department of Electrical and Computer Engineering, Inha University） / <em>IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)</em> 2026，pp. 7322–7332（CVF Open Access）<br>
 <strong>源文件</strong>：<span class="pdf-link" title="原 PDF 仅保存在本地，不随在线笔记公开">原 PDF 仅本地保存</span><br>
-<strong>阅读目的</strong>：研究文本如何直接生成多视角光场内容，明确 VLM、生成模型和视差约束各自承担什么。<br>
-<strong>证据说明</strong>：页码指 PDF 页码；面向具体显示器的研究延伸单独说明。</p></blockquote>
+<strong>阅读目的</strong>：理解首次提出的“纯文本到 4D 光场（Text-to-Light Field）”任务面临哪些语义与几何冲突，以及作者如何通过“多模态大模型规划布局与物体级视差 + 掩膜视差变形 + RePaint 运动引导视频扩散”的分治管线，在不从头训练光场大模型的前提下生成几何一致、基线可调的 \(5\times 5\) 光场。<br>
+<strong>证据说明</strong>：正文锚定原文章节、公式与图表（p. 1–11，会议页码 7322–7332）；“合理重建”和“分析联想”均作标示，不等同于作者原话。</p></blockquote>
 <hr>
-<h2 id="为什么值得读" data-title="为什么值得读">为什么值得读<a class="anchor no-math" href="#为什么值得读" aria-label="本节链接">#</a></h2>
-<p>T2LF 从一句文本直接生成 \(5\times5\) 光场视图阵列（Fig. 1、Abstract，PDF p. 1）。它与“想看什么就显示什么”最接近，也清楚划分了多模态理解和生成：LLM/VLM 解析场景布局与物体视差，图像扩散生成中心视图，视频扩散修复并生成其余视图。这里的关键约束是<strong>同一物体在各视角按深度产生连续位移</strong>。</p>
-<figure class="paper-fig"><img decoding="async" src="assets/Yoon-2026-T2LF/fig2_pipeline.png" alt="T2LF 的文本到光场管线" loading="lazy"><figcaption>图 1（原文 Fig. 2，PDF p. 3）：文本解析布局、生成中心图，VLM 估计分物体视差，扩散模型完成 5×5 子孔径视图。</figcaption></figure>
-<h2 id="生成管线" data-title="生成管线">生成管线<a class="anchor no-math" href="#生成管线" aria-label="本节链接">#</a></h2>
+<h2 id="一-进入问题现场" data-title="一、进入问题现场">一、进入问题现场<a class="anchor no-math" href="#一-进入问题现场" aria-label="本节链接">#</a></h2>
+<p>4D 光场（Light Field, LF）同时记录空间与角度维度的光线信息，能够直接支持重聚焦（refocusing）、深度估计与 3D 场景重建，但物理采集高度依赖微透镜相机或多相机阵列，成本高且数据稀缺（Sec. 1, p. 1）。为此，过去的光场合成研究（如单图/稀疏视角角超分、多平面图像 MPI 及扩散方法 LFDiff）均以<strong>已有参考图像</strong>为输入，核心目标是忠实重建输入图对应的有限基线光场（Sec. 1, p. 1; Sec. 2.1, p. 2）。</p>
+<p>当用户希望直接从<strong>自然语言描述</strong>创造现实中不存在、风格化或自定义构图的光场内容时，现有路线在两个方向上都遇到了明显瓶颈（Sec. 1–2, p. 1–2）：</p>
+<ul>
+<li><p><strong>图像到光场（Image-to-LF）路线</strong>：受限于必须先找到合适的参考图像，且模型绑死在真实光场训练集的狭窄固定基线上，难以自由调节视角变化幅度或泛化到新颖场景结构（Abstract, p. 1; Sec. 1, p. 1）。</p></li>
+<li><p><strong>端到端文本到多视角 / 可控视频扩散路线（如 VideoCrafter2、MotionCtrl、CameraCtrl）</strong>：试图在单个阶段内同时生成场景语义与相机运动。由于缺乏针对生成内容深度的显式约束，它们只能套用预定义的相机轨迹模式，结果往往表现为画面几乎静止（VideoCrafter2 极平面图像 EPI 斜率接近零）、运动方向混乱（MotionCtrl）或所有物体以同一斜率平移而缺乏前景/背景深度差（CameraCtrl）；同时，复杂多物体提示词下的文本-场景对齐也容易漏掉物体或放错空间关系（Sec. 1, p. 2; Sec. 4.1.2, p. 7）。</p></li>
+</ul>
+<p>直接端到端收集大规模“文本–4D 光场”配对数据并从头训练生成模型在现实中并不可行。因此，问题转化为：如何复用已有的预训练图像扩散模型、视频扩散模型与多模态大语言模型（MLLM），仅通过极少量光场数据微调，就同时满足<strong>复杂文本的语义布局对齐</strong>与<strong>深度感知的 2D 网格视角视差一致性</strong>？</p>
+<hr>
+<h2 id="二-跟随思路演化" data-title="二、跟随思路演化">二、跟随思路演化<a class="anchor no-math" href="#二-跟随思路演化" aria-label="本节链接">#</a></h2>
+<p>作者采用<strong>分治策略（divide-and-conquer）</strong>，把原本耦合在一起的“文本语义生成”与“光场深度视差合成”拆解为三个依次衔接的子任务（Sec. 1, p. 2; Fig. 2, p. 3）：先确定中心视角画面，再推断各物体的深度视差，最后合成并精修 \(5\times 5\) 子孔径图像（Sub-Aperture Images, SAIs）。</p>
+<figure class="paper-fig"><img decoding="async" src="assets/Yoon-2026-T2LF/fig2_pipeline.png" alt="Fig. 2 T2LF 三阶段分治框架图" loading="lazy"><figcaption>图 1（原文 Fig. 2, p. 3）：T2LF 三阶段流水线。（1）LF Scene Generation：LLM 生成布局并用布局扩散模型合成中心图；（2）LF Motion Generation：VLM/MLLM 结合中心图修正布局并预测物体级视差；（3）LF SAI Generation：掩膜变形生成初始 \(5\times 5\) SAIs，再经 RePaint 运动引导视频扩散补全与精修。</figcaption></figure>
+<h3 id="转折-1-先用-llm-显式规划空间布局-把中心视角的语义对齐与物体边界固定下来" data-title="转折 1：先用 LLM 显式规划空间布局，把中心视角的语义对齐与物体边界固定下来">转折 1：先用 LLM 显式规划空间布局，把中心视角的语义对齐与物体边界固定下来<a class="anchor no-math" href="#转折-1-先用-llm-显式规划空间布局-把中心视角的语义对齐与物体边界固定下来" aria-label="本节链接">#</a></h3>
+<p>如果直接把复杂文本（例如包含多个物体与方位关系的提示词）送入普通文生图模型，容易出现物体遗漏、属性混淆或前后关系错乱，而一旦中心视角图像 \(I_c\) 的构图不清晰，后续的光场视差与遮挡建模就会失去立足点（Sec. 3.2, p. 3）。</p>
+<p><strong>论文的选择</strong>：引入<strong>光场场景生成（LF Scene Generation）</strong>阶段（Sec. 3.2, p. 3–4）。具体做法是：从真实光场数据集（HCI [14]、Stanford [44]）中分割提取物体边界框作为上下文学习（in-context learning）示例，让 LLM（实现中采用 GPT-4o，Sec. 4, p. 5）把文本 \(T\) 解析为结构化物体布局 \(L = \{(o_i, \mathbf{b}_i)\}_{i=1}^N\)（Eq. 1, p. 3），再送入预训练布局引导扩散模型 GLIGEN 生成中心视角图像 \(I_c = D_L(T, L)\)（Eq. 2, p. 3–4）。</p>
+<p><strong>为什么有效</strong>：与 LMD、LayoutGPT 等布局规划扩散思路一致 <span class="tag tag-rel">原文关系</span>，显式边界框把语言里的空间介词转化为几何锚点，既提升了复杂提示词的文本对齐度（BLIP-BLEU 达 0.2205，居所有对比方法首位，Table 1, p. 5），又为下一阶段按物体分配视差提供了现成的区域索引。</p>
+<h3 id="转折-2-不靠单目深度估计算法-而是让多模态-llm-结合中心图-修框-估物体视差" data-title="转折 2：不靠单目深度估计算法，而是让多模态 LLM 结合中心图“修框 + 估物体视差”">转折 2：不靠单目深度估计算法，而是让多模态 LLM 结合中心图“修框 + 估物体视差”<a class="anchor no-math" href="#转折-2-不靠单目深度估计算法-而是让多模态-llm-结合中心图-修框-估物体视差" aria-label="本节链接">#</a></h3>
+<p>拿到中心图 \(I_c\) 后，最直观的工程路线也许是用现成单目深度估计网络生成逐像素深度图，再换算视差。但原文选择了另一条路径：引入多模态 LLM（GPT-4o）同时查看初始布局 \(L\) 与实际生成的图像 \(I_c\)，执行<strong>布局精修与物体级视差预测</strong>（Sec. 3.3, p. 4）。</p>
+<blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：布局引导扩散模型（GLIGEN）生成的图像 \(I_c\) 未必 100% 严丝合缝地落在初始预测框 \(L\) 内，有时还会多画出背景物体。如果只拿第一阶段的纯文本布局 \(L\) 去推断视差，会发生什么问题？把生成图 \(I_c\) 一并交给多模态 LLM 又能同时解决哪两件事？</p></blockquote>
+<p><strong>论文的选择</strong>：在 <strong>LF Motion Generation</strong> 阶段（Sec. 3.3, Eq. 3, p. 4），给多模态 LLM 提供三类上下文信息——真实光场数据通过分割追踪提取的视差示例、光场相机运动与物体视差规律的文字说明、以及当前的 \((L, I_c)\)——令其联合输出 \(M = \{(L_i^{\text{refined}}, d_i)\}_{i=1}^N\)：</p>
 <ol>
-<li><p><strong>文本到中心图</strong>：LLM 从提示词抽取对象与二维框；布局条件扩散模型 GLIGEN 生成符合场景结构的中心视图（Sec. 3.2，PDF p. 3–4）。</p></li>
-<li><p><strong>图像到视差</strong>：多模态 LLM 同时观察初始布局与中心图，修正对象框，并为每个对象估计随视角变化的位移 \(d_i\)（Sec. 3.3，PDF p. 4）。VLM 的作用是推断空间关系与运动先验，不负责输出最终全部像素。</p></li>
-<li><p><strong>先做几何引导</strong>：SAM 根据对象框提取掩码，按 \(d_i\) 将对象从中心视图平移到各子孔径视图，得到粗略 \(5\times5\) 阵列。近处对象覆盖远处对象，被遮挡区会留下缺口（Eq. 4，PDF p. 4）。</p></li>
-<li><p><strong>再生成缺失内容</strong>：DragAnything 视频扩散模型在粗视图、视差轨迹和掩码引导下修复细节与显露区域；作者用 LoRA 将它适配到光场视角变化（Sec. 3.4、4，PDF p. 4–5）。</p></li>
+<li><p><strong>修正与补全布局框 \(L_i^{\text{refined}}\)</strong>：对齐扩散模型实际画出的物体位置，补齐漏标物体；</p></li>
+<li><p><strong>输出物体级标量视差 \(d_i\)</strong>：依据真实物理空间常识判断物体前后层次并赋予可缩放的帧间视差值，从而支持通过缩放 \(d_i\) 自由控制光场基线大小（Sec. 3.3, p. 4; Sec. 4.1.3, p. 7）。</p></li>
 </ol>
-<p>论文使用 GPT-4o 作为多模态 LLM、GLIGEN 作为图像模型、DragAnything 作为视频模型（PDF p. 5）。它没有训练一个类似 Atlas 的统一世界模型，也没有在主流程中构建 3DGS。这里“motion”主要是<strong>跨视点的视差位移</strong>；\(5\times5\) 光场阵列描述同一场景的方向采样，不等于物体随时间运动的 4D 动画。</p>
-<h2 id="实验证据与限制" data-title="实验证据与限制">实验证据与限制<a class="anchor no-math" href="#实验证据与限制" aria-label="本节链接">#</a></h2>
-<p>作者使用 100 条复杂提示词进行评估，并比较 FID-VID、FVD、文本对齐、光场质量与视差一致性（Sec. 4，PDF p. 5）。Table 1 中 T2LF 的 FVD 为 <strong>1362.58</strong>、PPLC 为 <strong>0.1267</strong>；无结构的 CameraCtrl 基线分别为 <strong>2169.15</strong>、<strong>0.2649</strong>（PDF p. 5）。消融实验显示，加入图像引导的视差估计及粗子孔径图后，生成运动与预期视差的误差 ObjMC 降至 <strong>1.25</strong>；没有这两项时为 <strong>2.68</strong>（Table 2，PDF p. 7）。这些结果支持“显式视差引导比纯文本直接生成一组图更稳”的判断。</p>
-<figure class="paper-fig"><img decoding="async" src="assets/Yoon-2026-T2LF/fig3_comparison.png" alt="不同方法的光场视图与 EPI 对比" loading="lazy"><figcaption>图 2（原文 Fig. 3，PDF p. 6）：比较角点视图与 EPI 切片；EPI 中的线条连续性反映跨视点位移是否稳定。</figcaption></figure>
-<p>方法仍受<strong>逐对象近似视差</strong>限制：一个大型物体内部可能有明显深度变化；细长结构、透明或反射物、复杂遮挡处更难用一个 \(d_i\) 表达。论文展示了合成光场与重聚焦、深度估计，尚需针对目标裸眼屏的视点角度、标定和实际观看效果作设备适配。</p>
-<h2 id="对研究方向的启发" data-title="对研究方向的启发">对研究方向的启发<a class="anchor no-math" href="#对研究方向的启发" aria-label="本节链接">#</a></h2>
-<p>T2LF 给出一条<strong>轻量级起步基线</strong>：文本 → 中心视图 → 深度/视差估计 → 多视点补全 → 光场评价。若要接桑老师的 3D 显示设备，可把 \(5\times5\) 视图替换或插值为屏幕需要的角度采样，并加入相机几何标定、子像素编码、串扰与舒适度测试。对于更大视角范围或自由移动，显式 3DGS 表示可能更适合；这是可与 EYE³、WorldExplorer 对比的实验问题。</p>
-<p>用户此前区分“VLM 理解”和“世界模型生成”：这篇论文正好提供模块分工的实例。未来若把上游换成预训练世界模型，重点可放在<strong>从同一世界状态采样多视点</strong>，比较世界模型直接出图、T2LF 的视差约束和 3DGS 渲染三种来源的显示效果。</p>
-<h2 id="读后自测" data-title="读后自测">读后自测<a class="anchor no-math" href="#读后自测" aria-label="本节链接">#</a></h2>
+<p><strong>为什么有效</strong>：消融实验表明，若去掉图像输入、仅凭文本布局预测视差，运动轨迹误差 ObjMC 会从 1.25 恶化至 1.88，视角一致性 PPLC 从 0.1267 升至 0.1345（Table 2, p. 8）。</p>
+<p><strong>代价</strong>：每个物体仅由单一标量视差 \(d_i\) 描述，本质上是<strong>分块平面（piecewise-planar）近似</strong>（合理重建），无法精细刻画单个大物体内部的倾斜斜面或连续曲面深度变化；且依赖闭源商业模型 GPT-4o 的两次推理调用。</p>
+<h3 id="转折-3-纯轨迹引导视频扩散仍会漂移-引入-掩膜变形-sais-repaint-已知区域锚定" data-title="转折 3：纯轨迹引导视频扩散仍会漂移，引入“掩膜变形 SAIs + RePaint 已知区域锚定”">转折 3：纯轨迹引导视频扩散仍会漂移，引入“掩膜变形 SAIs + RePaint 已知区域锚定”<a class="anchor no-math" href="#转折-3-纯轨迹引导视频扩散仍会漂移-引入-掩膜变形-sais-repaint-已知区域锚定" aria-label="本节链接">#</a></h3>
+<p>有了中心图 \(I_c\) 和物体运动集 \(M\)，下一步可以用现成的运动引导视频扩散模型（DragAnything，经少量真实光场数据 LoRA 微调，Sec. 4, p. 5）生成 \(5\times 5\) 光场的 25 张子孔径图像。但论文消融显示，如果只把运动轨迹交给视频扩散模型去自由生成（Table 2 中无 SAIs 设置），轨迹偏差 ObjMC 仍高达 1.65（p. 8）。</p>
+<blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：光场视角变换遵循极其严格的几何规律——已知像素在 \((u, v)\) 视角下必须精确平移 \(((u-u_c)d_i, (v-v_c)d_i)\)，真正不确定、需要扩散模型“想象”的其实只是前景移动后露出的<strong>去遮挡空洞（disocclusion）</strong>。如何既锁死已知像素的几何位置，又让视频扩散模型自然补全空洞并消除拼接痕迹？</p></blockquote>
+<p><strong>论文的选择</strong>：在 <strong>LF SAI Generation</strong> 阶段采取“显式几何变形 + RePaint 条件精修”两步组合（Sec. 3.4, p. 4–5）：</p>
 <ol>
-<li>为什么先生成中心图，再让 VLM 看图估计视差，比只读文本估计视差更合理？</li>
-<li>EPI 的连续斜线与人眼看到的稳定视差有何联系？</li>
-<li>若目标屏幕需要 96 个水平视点，\(5\times5\) 光场阵列应如何重新采样？</li>
+<li><p><strong>掩膜级视差变形构建粗糙 SAIs</strong>：用 SAM 以精修框 \(L_i^{\text{refined}}\) 为提示分割出各物体掩膜，按<strong>由远及近（far to near）</strong>的深度顺序将物体像素按 Eq. 4 平移到 \(5\times 5\) 各视角，让前景自然覆盖背景并显式暴露出遮挡/去遮挡空洞（Sec. 3.4.1, p. 4）。</p></li>
+<li><p><strong>RePaint 风格的已知/未知区域分离去噪</strong>：在视频扩散模型（DragAnything + LoRA）的每一步逆向去噪中，已知区域直接由粗糙 SAIs 潜表示 \(z_0\) 加噪得到 \(z_{t-1}^{\text{known}}\)，未知空洞区域由扩散模型去噪采样得到 \(z_{t-1}^{\text{unknown}}\)，两者按掩膜 \(m\) 融合（Sec. 3.4.2, Eqs. 6–7, p. 4–5）。</p></li>
 </ol>
-<details><summary>展开参考思路</summary><div class="details-body"><p>中心图决定了实际生成的对象位置和大小，VLM 据此修正布局并估计位移。EPI 不连续常意味着同一结构跨视点跳变。96 视点屏需要按实际出射角与标定参数得到水平相机阵列，可从几何表示重渲染或做受约束视图插值，并检查视差范围与显示串扰。</p></div></details>
+<p><strong>为什么有效</strong>：这在机制上与经典的<strong>深度图像渲染（DIBR）+ 扩散修复（inpainting）</strong>高度同构 <span class="tag tag-assoc">分析联想</span>——把确定性的视差平移交给几何方程，把不确定的遮挡补全与跨视角色彩融合交给视频扩散先验。加入 SAIs 锚定后，ObjMC 从 1.65 进一步降至 <strong>1.25</strong>（降幅 24.2%，Table 2, p. 8）。</p>
+<p><strong>代价</strong>：硬性保留粗糙变形 SAIs 的已知区域虽然显著压低了运动误差，却在 FVD 指标上略微差于不加 SAIs 的变体（1362.58 vs. 1339.02，Table 2, p. 8），表明掩膜边缘或平片变形与扩散生成的接缝处存在轻微的分布/画质折中。</p>
+<hr>
+<h2 id="三-拆解承重机制" data-title="三、拆解承重机制">三、拆解承重机制<a class="anchor no-math" href="#三-拆解承重机制" aria-label="本节链接">#</a></h2>
+<h3 id="机制-1-上下文学习驱动的双阶段-llm-布局与视差规划" data-title="机制 1：上下文学习驱动的双阶段 LLM 布局与视差规划">机制 1：上下文学习驱动的双阶段 LLM 布局与视差规划<a class="anchor no-math" href="#机制-1-上下文学习驱动的双阶段-llm-布局与视差规划" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：文本 \(T\) + 光场布局示例 → GPT-4o 输出 \(L = \{(o_i, \mathbf{b}_i)\}_{i=1}^N\) → GLIGEN 合成中心图 \(I_c\) → \((L, I_c)\) + 光场追踪视差示例与相机规律说明 → GPT-4o 输出精修布局与物体视差 \(M = \{(L_i^{\text{refined}}, d_i)\}_{i=1}^N\)（Sec. 3.2–3.3, Eqs. 1–3, p. 3–4）。</p></li>
+<li><p><strong>核心公式</strong>（Eqs. 1–3, p. 3–4）：</p>
+<div class="math-block">$$L = \{(o_i, \mathbf{b}_i)\}_{i=1}^N, \qquad I_c = D_L(T, L), \qquad M = \mathcal{R}(L, I_c) = \{(L_i^{\text{refined}}, d_i)\}_{i=1}^N$$</div>
+<p>把难以端到端学习的“文本→空间位置→深度层次→视差比例”分解为两次具备视觉反馈的结构化推理，且 \(d_i\) 可直接乘以标量系数（\(\times 1, \times 2, \times 3, \times 4\)）实现基线缩放（Fig. 6, p. 8）。</p></li>
+<li><p><strong>去掉后的影响</strong>：去掉分治结构退化为端到端文本到光场基线，FVD 从 1362.58 恶化至 2169.15；去掉基于图像 \(I_c\) 的视差估计，ObjMC 从 1.25 升至 1.88、FVD 升至 1477.06（Table 2, p. 8）。</p></li>
+</ul>
+<h3 id="机制-2-sam-掩膜驱动的由远及近视差变形-disparity-warping" data-title="机制 2：SAM 掩膜驱动的由远及近视差变形（Disparity Warping）">机制 2：SAM 掩膜驱动的由远及近视差变形（Disparity Warping）<a class="anchor no-math" href="#机制-2-sam-掩膜驱动的由远及近视差变形-disparity-warping" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：精修边界框 \(L_i^{\text{refined}}\) 输入 SAM → 物体级掩膜 → 按深度由远及近遍历物体，将中心图 \(I_c\) 中对应掩膜像素映射到 \(5\times 5\) 目标角坐标 \((u, v)\) → 得到含显式遮挡与空洞的粗糙光场 \(LF_{\text{SAIs}}\)（Sec. 3.4.1, p. 4）。</p></li>
+<li><p><strong>核心公式</strong>（Eq. 4, p. 4）：</p>
+<div class="math-block">$$LF_{\text{SAI}}(s, t; u, v) = I_c\big(s + (u - u_c)d_i,\; t + (v - v_c)d_i\big)$$</div>
+<p>其中 \((u_c, v_c)\) 为中心视角坐标，\((s, t)\) 为图像平面坐标。远到近的绘制顺序（Painter&#x27;s algorithm）保证近景物体自然覆盖远景，空洞掩膜 \(m\) 标记无像素覆盖的去遮挡区。</p></li>
+<li><p><strong>去掉后的影响</strong>：去掉 SAIs 条件（仅靠轨迹驱动 DragAnything）虽使 FVD 微降至 1339.02，但运动轨迹误差 ObjMC 上升 32%（1.25→1.65，Table 2, p. 8）。</p></li>
+</ul>
+<h3 id="机制-3-repaint-风格的运动引导视频扩散精修" data-title="机制 3：RePaint 风格的运动引导视频扩散精修">机制 3：RePaint 风格的运动引导视频扩散精修<a class="anchor no-math" href="#机制-3-repaint-风格的运动引导视频扩散精修" aria-label="本节链接">#</a></h3>
+<ul>
+<li><p><strong>信息流</strong>：粗糙 \(LF_{\text{SAIs}}\) 编码至潜变量 \(z_0\) + 运动轨迹 \(M\) → 经光场 LoRA 微调的 DragAnything 执行多步去噪 → 每步按掩膜 \(m\) 拼接加噪已知区与去噪未知区 → 解码输出几何一致的 \(5\times 5\) 光场 \(\widehat{LF}\)（Sec. 3.4.2, p. 4–5）。</p></li>
+<li><p><strong>核心公式</strong>（Eqs. 5–7, p. 4–5）：</p>
+<div class="math-block">$$\mathbf{z}_{t-1}^{\text{known}} \sim \mathcal{N}\!\left(\sqrt{\bar{\alpha}_t}\mathbf{z}_0,\; (1-\bar{\alpha}_t)\mathbf{I}\right), \quad \mathbf{z}_{t-1}^{\text{unknown}} \sim \mathcal{N}\!\left(\mu_\theta(\mathbf{z}_t, t),\; \Sigma_\theta(\mathbf{z}_t, t)\right), \quad \mathbf{z}_{t-1} = (1-m)\odot \mathbf{z}_{t-1}^{\text{known}} + m \odot \mathbf{z}_{t-1}^{\text{unknown}}$$</div>
+<p>在潜空间强制已知视差像素遵循确定性加噪轨迹，同时利用视频扩散模型的时间/视角注意力在未知区补全连贯纹理。</p></li>
+<li><p><strong>去掉后的影响</strong>：若无视频扩散精修，粗糙 \(LF_{\text{SAIs}}\) 存在大面积黑色去遮挡空洞（如 Fig. 2 下方小图所示，p. 3），无法直接用于重聚焦或深度估计。</p></li>
+</ul>
+<hr>
+<h2 id="四-实验如何回答问题" data-title="四、实验如何回答问题">四、实验如何回答问题<a class="anchor no-math" href="#四-实验如何回答问题" aria-label="本节链接">#</a></h2>
+<p>论文在 100 条来自 T2I-CompBench [17]（正文写为 T2I-Benchmark）的复杂组合提示词上生成 \(5\times 5\) 光场，以 HCI [14]、Stanford [44] 与 RealEstate10K [59] 为真实分布参考，从多视角质量（FID-VID、FVD）、文本对齐（BLIP-BLEU）与光场一致性（NR-LFQA、PPLC）五个指标全面对比 8 个基线（Sec. 4, p. 5）。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>实验问题</th><th>对照与指标</th><th>观察结果</th><th>它改变了什么理解</th><th>原文位置</th></tr></thead>
+<tbody>
+<tr><td>1. T2LF 相比现有视频与相机可控模型整体表现如何？</td><td>对比 SDXL+VMPI、SDXL+SVD、VideoCrafter2、CogVideoX-2B/5B、MotionCtrl、CameraCtrl、MotionInversion 共 8 个基线</td><td>T2LF 在全部 5 项指标均居最优或并列最优：FID-VID <strong>95.80</strong>、FVD <strong>1362.58</strong>、BLIP-BLEU <strong>0.2205</strong>、NR-LFQA <strong>2.995</strong>（与 SDXL+VMPI、CameraCtrl 并列）、PPLC <strong>0.1267</strong></td><td>证明分治管线能同时赢下“文本语义对齐”与“光场几何一致性”，而直接微调视频模型（如 VideoCrafter2）FVD 虽排第二却几乎没有真实视差</td><td>Table 1, p. 5; Sec. 4.1.1, p. 5–6</td></tr>
+<tr><td>2. 生成的光场是否具备真实深度层次与极平面几何？</td><td>4 组复杂提示词的角视图、EPI 切片及 CAE 算法 [50] 深度估计可视化</td><td>VideoCrafter2 EPI 斜率近零（静止），MotionCtrl 方向错乱，CameraCtrl 斜率单一（无深度差）；T2LF 的 EPI 呈现从负到正的多斜率清晰条纹，CAE 深度图能清晰分层</td><td>说明仅看 FVD/NR-LFQA 容易被“静止画面”误导，EPI 斜率与下游深度估计才是检验光场几何真实性的试金石</td><td>Fig. 3–4, p. 6–7; Sec. 4.1.2, p. 7</td></tr>
+<tr><td>3. 分治策略、图像引导视差、SAIs 锚定各自贡献什么？</td><td>5 组模块消融，新增轨迹误差指标 ObjMC ↓</td><td>无分治端到端 FVD 达 2169.15；加入图像引导视差将 ObjMC 由 1.88→1.25、FVD 由 1477.06→1362.58；去掉 SAIs 时 FVD 最优（<strong>1339.02</strong>）但 ObjMC 恶化至 1.65</td><td>揭示了 SAIs 硬锚定在“视觉流畅度（FVD）”与“几何轨迹精度（ObjMC）”之间的真实权衡</td><td>Table 2, p. 8; Sec. 4.2, p. 8</td></tr>
+<tr><td>4. 是否支持跨域风格与可控基线缩放？</td><td>绘画/赛博朋克风格生成与重聚焦/深度估计；\(\times 1\)–\(\times 4\) 基线缩放的角视图与 EPI</td><td>跨风格场景仍保持清晰重聚焦与深度层次；基线从 \(\times 1\) 增至 \(\times 4\) 时，水平 EPI 条纹斜率同步变陡</td><td>验证该方法摆脱了传统 Image-to-LF 对真实拍摄域与固定窄基线的束缚</td><td>Fig. 5–6, p. 8; Sec. 4.1.3, p. 7</td></tr>
+</tbody></table></div>
+<figure class="paper-fig"><img decoding="async" src="assets/Yoon-2026-T2LF/fig3_comparison.png" alt="Fig. 3 多方法角视图与 EPI 切片定性对比" loading="lazy"><figcaption>图 2（原文 Fig. 3, p. 6）：四条复杂提示词下角视图与 EPI 切片对比。VideoCrafter2 视角几乎静止；MotionCtrl 视角方向不一致且画质崩坏；CameraCtrl 仅单一方向平移且 EPI 锯齿明显；Ours 既还原了全部提示词对象，又在水平与垂直 EPI 上呈现清晰的深度相关斜率。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Yoon-2026-T2LF/fig6_baseline_scales.png" alt="Fig. 6 不同基线倍率下的角视图与水平 EPI 切片" loading="lazy"><figcaption>图 3（原文 Fig. 6, p. 8）：同一提示词在 \(\times 1, \times 2, \times 3, \times 4\) 四档基线倍率下的角视图 <code>(5, 1)</code> 与水平 EPI 切片。随基线增大，前景红拖拉机在 EPI 中的斜率显著变陡，同时在 \(\times 3/\times 4\) 大视差下可观察到 \(5\times 5\) 有限角采样带来的轻微阶梯效应。</figcaption></figure>
+<hr>
+<h2 id="五-理解校正" data-title="五、理解校正">五、理解校正<a class="anchor no-math" href="#五-理解校正" aria-label="本节链接">#</a></h2>
+<ol>
+<li><p><strong>论文最有力地证明了什么？</strong><br>
+在不构建大规模文本–光场配对数据集的前提下，把文本到光场拆解为“LLM 布局规划 + 视觉反馈的物体级视差预测 + 掩膜变形 SAIs 与 RePaint 视频扩散精修”，能够生成在复杂多物体语义对齐（BLIP-BLEU 0.2205）、视差深度分层（EPI 与 CAE 深度图）和基线可调性上均明显优于微调文生视频与相机可控模型的 \(5\times 5\) 光场（Table 1, p. 5; Fig. 3–6, p. 6–8）。</p></li>
+<li><p><strong>一个重要适用边界</strong>：<br>
+由于每个物体只分配单一标量视差 \(d_i\)（平片近似），该方法本质上擅长“前景/中景/背景边界清晰、离散物体组合”的静态场景，但在连续大纵深斜面（如延伸向远方的道路、室内透视墙壁）或单个大物体的细腻 3D 曲面视差上存在固有表示上限；同时，\(5\times 5\) 角分辨率在大基线倍率（如 Fig. 6 中的 \(\times 3, \times 4\)）下会产生明显的角采样混叠（EPI 锯齿），尚不足以直接驱动需要 48–96 视点的高密度柱透镜裸眼 3D 屏。</p></li>
+<li><p><strong>最影响理解的证据缺口</strong>：<br>
+全文未设 Limitations 或失败案例小节；关键复现与开销参数——包括单次完整推理耗时、GPT-4o 调用成本、LoRA 微调的具体数据集划分/训练样本数/超参数、\(5\times 5\) 视角展开为视频序列的扫描顺序（逐行光栅还是蛇形扫描）、以及未标注背景区域的默认视差处理方式——均为 <span class="tag tag-missing">原文未给出</span>。此外，Table 1 中无参考指标 <code>NR-LFQA</code> 在所有方法间几乎饱和在 <code>2.978–2.995</code>（区分度极弱）；Table 2 第一行端到端基线的 FVD（<code>2169.15</code>）与 Table 1 中 CameraCtrl 一致，但其 PPLC 印为 <code>0.1741</code>（恰好等于 Table 1 中 CameraCtrl 的 BLIP-BLEU，而 CameraCtrl 的 PPLC 为 <code>0.2649</code>），存在疑似排版错抄需谨慎对待。</p></li>
+<li><p><strong>读者最容易产生的误解</strong>：<br>
+容易误以为多模态 LLM 在此直接输出了稠密的逐像素深度图或完整的 3D 几何。实际上，GPT-4o 输出的只是每个物体边界框对应的标量视差数值，真正的物体轮廓由 SAM 分割提供，遮挡空洞与细微视角过渡则完全依赖 LoRA 微调后的 DragAnything 视频扩散模型补全。</p></li>
+</ol>
+<hr>
+<h2 id="六-继续思考与技术联想" data-title="六、继续思考与技术联想">六、继续思考与技术联想<a class="anchor no-math" href="#六-继续思考与技术联想" aria-label="本节链接">#</a></h2>
+<ol>
+<li><p><strong>用连续单目深度先验替换物体级标量视差</strong> <span class="tag tag-assoc">分析联想</span> <span class="tag tag-clue">待查外部线索</span>：本方法用 MLLM 预测标量 \(d_i\) 换来了可控性与语义对齐，但牺牲了物体内部连续几何。若将“MLLM 布局与深度排序”与现成单目深度估计（如 Depth Anything）融合——由 MLLM 校准相对前后关系与基线尺度，由深度图提供物体内部连续曲面梯度——有望消除平面纸片感并改善大基线下的 EPI 质量。</p></li>
+<li><p><strong>与高密度裸眼 3D 光场显示渲染管线的衔接</strong> <span class="tag tag-assoc">分析联想</span>：T2LF 生成的是 \(5\times 5\) 全视差子孔径图像，而本库中的 <code>Yang-2024-DirectL</code>、<code>Sim-2026-CoherentRaster</code> 与 <code>Kim-2026-G2LF</code> 面向的是 48–96 视点高密度柱透镜屏，另一篇 <code>Song-2025-EYE3</code> 则针对裸眼 3D 屏做离轴投影多视角生成。若将 T2LF 作为“文本到稀疏种子光场”的前端，再接入前馈 3DGS 重建或角超分插值模块，便可打通“纯文本 → 裸眼 3D 光场屏实时显示”的完整链路。</p></li>
+<li><p><strong>从文本生成扩展到单图/多模态可控光场生成</strong> <span class="tag tag-rel">原文关系</span> <span class="tag tag-assoc">分析联想</span>：对比本库中基于单图+混合扩散先验生成光场 3DGS 的 <code>Ji-2025-SingleImageHybridDiffusion</code>，T2LF 的“显式掩膜变形 + RePaint 已知区域锚定”机制同样适用于单图输入（跳过阶段 1 即可），且具备显式调节基线倍率的优势，但需注意 RePaint 硬约束带来的 FVD 轻微上升问题，可探索软掩膜或低步数潜空间融合加以缓解。</p></li>
+</ol>
+<hr>
+<h2 id="七-学习回收" data-title="七、学习回收">七、学习回收<a class="anchor no-math" href="#七-学习回收" aria-label="本节链接">#</a></h2>
+<h3 id="应记住的三个洞见" data-title="应记住的三个洞见">应记住的三个洞见<a class="anchor no-math" href="#应记住的三个洞见" aria-label="本节链接">#</a></h3>
+<ol>
+<li><p><strong>语义生成与视差运动解耦是突破端到端瓶颈的关键</strong>：直接在单阶段从文本生成光场会导致语义遗漏与深度失真；先固定中心图构图、再预测物体视差、最后合成多视角，使 FVD 从 2169.15 降至 1362.58。</p></li>
+<li><p><strong>视觉反馈闭环不可或缺</strong>：布局扩散生成的画面会偏离初始框，必须把中心图 \(I_c\) 反馈给多模态 LLM 同步精修边界框并预测视差，否则 ObjMC 会恶化 50% 以上（1.25→1.88）。</p></li>
+<li><p><strong>几何变形与扩散修复各司其职</strong>：用 SAM 掩膜按远到近做显式视差平移锁住已知像素几何，用 RePaint 风格视频扩散专攻去遮挡空洞补全，在轻微 FVD 代价（1339→1363）下换取了 24% 的运动精度提升（ObjMC 1.65→1.25）。</p></li>
+</ol>
+<h3 id="方法因果链" data-title="方法因果链">方法因果链<a class="anchor no-math" href="#方法因果链" aria-label="本节链接">#</a></h3>
+<div class="code-wrap"><pre><code class="language-text">传统 Image-to-LF 依赖参考图且基线僵化；端到端 T2V 缺乏深度感知且易漏物体
+→ 阶段 1：GPT-4o 结合真实光场布局示例规划 L，GLIGEN 合成语义对齐的中心图 I_c
+→ 阶段 2：GPT-4o 查看 (L, I_c) 同步精修边界框并预测可缩放的物体级标量视差 d_i
+→ 阶段 3：SAM 分割掩膜按远到近视差变形构建粗糙 5×5 SAIs，再以 LoRA 微调的 DragAnything 执行 RePaint 已知/未知分离去噪
+→ 适用边界：物体级标量视差呈平片近似，5×5 角分辨率大基线易混叠，依赖闭源 MLLM 且未披露推理耗时与失败案例</code></pre></div>
+<h3 id="自测问题" data-title="自测问题">自测问题<a class="anchor no-math" href="#自测问题" aria-label="本节链接">#</a></h3>
+<ol>
+<li><strong>在 T2LF 的第二阶段（LF Motion Generation），为什么不能直接用第一阶段生成的纯文本布局 \(L\) 预测视差，而必须把生成好的中心图 \(I_c\) 也输入多模态 LLM？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>布局引导扩散模型（GLIGEN）生成的图像 \(I_c\) 与初始框 \(L\) 之间常存在位置偏移或新增未标注物体。把 \(I_c\) 输入多模态 LLM，一方面可以对照真实画面修正和补全边界框 \(L_i^{\text{refined}}\)（确保后续 SAM 分割准确），另一方面可依据实际视觉线索判断物体相对深度，避免脱离画面的错误视差（消融显示去掉图像引导后 ObjMC 从 1.25 升至 1.88）。</p></div></details></li>
+<li><strong>第三阶段为什么要在视频扩散模型之外，额外做一次基于 SAM 的掩膜视差变形生成粗糙 SAIs 并用 RePaint 融合？这一步在消融实验中呈现出什么权衡？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>仅靠运动轨迹引导视频扩散（无 SAIs 锚定）时，扩散模型难以严格维持光场跨视角的精确像素视差，ObjMC 偏高（1.65）。先按远到近顺序显式变形得到已知区域像素，再用 RePaint 在去噪每步锚定已知区、仅让扩散模型补全遮挡/去遮挡空洞，能把 ObjMC 压低至 1.25；但硬性拼接已知区也带来轻微的视觉分布代价，使 FVD 从 1339.02 微升至 1362.58。</p></div></details></li>
+<li><strong>为什么作者在定性评测中特别强调 EPI（极平面图像）切片，而不只依赖 FVD 和 NR-LFQA 分数？</strong>
+<details><summary>展开参考思路</summary><div class="details-body"><p>实验发现，微调后的 VideoCrafter2 虽取得全场第二好的 FVD（1523.64），NR-LFQA（2.987）也接近满值，但肉眼查看其 EPI 切片斜率接近于零——它只是生成了几乎静止的画面来“讨好”画质与一致性指标，并未产生真实视差。EPI 切片能直观暴露视角是否静止、运动方向是否一致以及前景/背景是否具有不同的深度斜率。</p></div></details></li>
+</ol>
+<h3 id="原文速查" data-title="原文速查">原文速查<a class="anchor no-math" href="#原文速查" aria-label="本节链接">#</a></h3>
+<details><summary>展开原文关键参数、图表与未给出信息速查</summary><div class="details-body"><ul>
+<li><p><strong>基础模型组合</strong>：多模态 LLM 为 <code>GPT-4o</code> [1]；布局引导文生图模型为 <code>GLIGEN</code> [23]；分割模型为 <code>SAM</code> [21]；运动引导视频扩散模型为 <code>DragAnything</code> [51]（使用 <code>LoRA</code> [15] 在光场数据上微调）；输出规格为 <strong>\(5\times 5\) 光场</strong>（Sec. 3.4, 4, p. 4–5）。</p></li>
+<li><p><strong>评测集与参考分布</strong>：100 条来自 <code>T2I-CompBench</code> [17]（正文称 T2I-Benchmark）的复杂提示词；FID-VID 与 FVD 以 HCI 4D Light Field [14]、Stanford Light Field Archive [44] 与 RealEstate10K [59] 为真实分布参考；深度估计可视化采用 <code>CAE</code> [50]（Sec. 4, p. 5, 7）。</p></li>
+<li><p><strong>主对比结果（Table 1, p. 5）</strong>：T2LF <code>FID-VID 95.80 / FVD 1362.58 / BLIP-BLEU 0.2205 / NR-LFQA 2.995 / PPLC 0.1267</code>；次优 FVD 为 VideoCrafter2（1523.64），次优 BLIP-BLEU 为 VideoCrafter2（0.2055），次优 PPLC 为 MotionInversion（0.1456）。</p></li>
+<li><p><strong>消融结果（Table 2, p. 8）</strong>：端到端（<code>× × ×</code>）<code>FVD 2169.15 / PPLC 0.1741*</code>；仅分治（<code>✓ × ×</code>）<code>1419.81 / 0.1309 / ObjMC 2.68</code>；分治+SAIs（<code>✓ × ✓</code>）<code>1477.06 / 0.1345 / 1.88</code>；分治+图视差（<code>✓ ✓ ×</code>）<code>1339.02 / 0.1268 / 1.65</code>；完整版（<code>✓ ✓ ✓</code>）<code>1362.58 / 0.1267 / 1.25</code>（*注：首行 PPLC 0.1741 与 Table 1 中 CameraCtrl 的 BLIP-BLEU 数值重合，疑似原文排版错抄）。</p></li>
+<li><p><strong>原文未给出信息</strong>：完整推理耗时与 GPU 型号、GPT-4o API 成本、LoRA 微调的样本数量/学习率/迭代步数、\(5\times 5\) 视角转视频帧的扫描顺序、背景区域默认视差策略、失败案例与 Limitations 讨论 <span class="tag tag-missing">原文未给出</span>。</p></li>
+</ul></div></details>
   </article>
 </main>
 <aside class="toc-col"><div class="toc-title">本页目录</div><nav id="toc"></nav></aside>
