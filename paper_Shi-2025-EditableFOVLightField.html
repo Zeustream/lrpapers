@@ -406,7 +406,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <aside class="sidebar" id="sidebar">
   <div class="brand">
     <div class="brand-icon">▦</div>
-    <div><a href="index.html">文献库</a><p>Markdown 源 · 离线阅读器</p></div>
+    <div><a href="index.html">lrpapers</a><p>文献精读笔记</p></div>
   </div>
   <input class="filter" id="navFilter" type="search" placeholder="筛选论文 / 报告…" autocomplete="off">
   <nav id="reportNav"></nav>
@@ -450,7 +450,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
        → 自适应放大 Tile 尺寸 → 四元组 (View ID, Tile ID, X, Y) 一维排序 + (-1, -1) 对齐填充
        → CUDA 多视点并行瓦片泼溅 + BinningState 排序中间显存即时回收
   → 8K（7680×3840）96 视点光场编码图 → 65 英寸柱透镜裸眼 3D 屏显示</code></pre></div>
-<figure class="paper-fig"><img src="assets/Shi-2025-EditableFOVLightField/fig2_framework.png" alt="Fig. 2 基于可编辑视场角高斯泼溅的单视图 3D 光场编码总体框架" loading="lazy"><figcaption>图 1（原文 Fig. 2, p. 6）：端到端管线，单张输入图经 U-Net 推理为面向有限正面视场角的 3D 高斯集，再经融合光场子像素编码的瓦片式 3DGS 光栅化直接输出 8K 光场图。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Shi-2025-EditableFOVLightField/fig2_framework.png" alt="Fig. 2 基于可编辑视场角高斯泼溅的单视图 3D 光场编码总体框架" loading="lazy"><figcaption>图 1（原文 Fig. 2, p. 6）：端到端管线，单张输入图经 U-Net 推理为面向有限正面视场角的 3D 高斯集，再经融合光场子像素编码的瓦片式 3DGS 光栅化直接输出 8K 光场图。</figcaption></figure>
 <p>模块分工上，复用与本文改造的边界非常清晰：</p>
 <div class="table-wrap"><table>
 <thead><tr><th>管线环节</th><th>直接复用的现有模块</th><th>本文新增或改造的工程适配</th><th>原文位置</th></tr></thead>
@@ -471,7 +471,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <li>将每个子像素编码为四元组 <code>(View ID, Tile ID, X, Y)</code>，按 <code>(View ID, Tile ID)</code> 排序为一维连续数组，让同一视点同一瓦片的子像素在显存中连续存放；</li>
 <li>对每个组末尾用虚拟坐标 <code>(-1, -1)</code> 填充对齐到 CUDA Block 大小，各 Block 独立执行单视点单瓦片泼溅，线程读到 <code>(-1, -1)</code> 时直接跳过。</li>
 </ol>
-<figure class="paper-fig"><img src="assets/Shi-2025-EditableFOVLightField/fig3_adaptive_tile.png" alt="Fig. 3 融合光场子像素编码与自适应瓦片排序的 CUDA 调度机制" loading="lazy"><figcaption>图 2（原文 Fig. 3, p. 8）：将不同视点的有效子像素编码为 <code>(View ID, Tile ID, X, Y)</code> 并排序为一维连续结构，实现每个 CUDA Block 独立负责单视点单瓦片的子像素级泼溅。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Shi-2025-EditableFOVLightField/fig3_adaptive_tile.png" alt="Fig. 3 融合光场子像素编码与自适应瓦片排序的 CUDA 调度机制" loading="lazy"><figcaption>图 2（原文 Fig. 3, p. 8）：将不同视点的有效子像素编码为 <code>(View ID, Tile ID, X, Y)</code> 并排序为一维连续结构，实现每个 CUDA Block 独立负责单视点单瓦片的子像素级泼溅。</figcaption></figure>
 <p>这种把稀疏分散的子像素按 <code>(视点, 瓦片)</code> 键重排成紧凑一维数组的做法，类似于 GPU 稀疏矩阵压缩或光线追踪中的光线流压缩（stream compaction）<span class="tag tag-assoc">分析联想</span>。</p>
 <p><strong>折中与扩展隐患</strong>：</p>
 <ul>
@@ -495,7 +495,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <tr><td>8K 96 视点显存占用</td><td>\(128 \times 128\) 高斯模型优化前后对比</td><td>优化前 <strong>1513 MB</strong>（Geometry 82 + Image 265 + Binning 1166）→ 优化后 <strong>944 MB</strong>（降 569 MB，-37.6%）</td><td>验证了释放排序中间缓冲与增大 Tile 的降显存效果（Sec. 3.3, p. 11; Table 3, p. 15）</td></tr>
 <tr><td>65 英寸屏显示对比</td><td>黑底多视角对比图（2 车与 4 车样例）</td><td>展示 <code>Ours</code> 与 <code>Classic</code>/<code>Origin</code> 的 5 视点缩略图对比</td><td>均为无屏幕边框与角度标尺的裁切小图，难以据此评估物理光学串扰与摩尔纹（Fig. 6 &amp; 10, p. 12, 14）</td></tr>
 </tbody></table></div>
-<figure class="paper-fig"><img src="assets/Shi-2025-EditableFOVLightField/fig8_multiview_comparison.png" alt="Fig. 8 正面有限视场角训练与原版 360° 模型的多视角渲染对比" loading="lazy"><figcaption>图 3（原文 Fig. 8, p. 14）：三组合成汽车测试样本上，本文正面视场角约束模型（Ours）与原版 360° Splatter Image（Origin）在不同视角下的渲染细节对比。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Shi-2025-EditableFOVLightField/fig8_multiview_comparison.png" alt="Fig. 8 正面有限视场角训练与原版 360° 模型的多视角渲染对比" loading="lazy"><figcaption>图 3（原文 Fig. 8, p. 14）：三组合成汽车测试样本上，本文正面视场角约束模型（Ours）与原版 360° Splatter Image（Origin）在不同视角下的渲染细节对比。</figcaption></figure>
 <p><strong>整条管线的核心瓶颈定位</strong>：</p>
 <ol>
 <li><p><strong>规模扩展瓶颈（16k 单物体 → 百万级真实场景）</strong>：当前 41.6 ms 与 944 MB 的实测数据全部建立在白底单辆合成汽车（\(128 \times 128 = 16,384\) 高斯，含大量透明背景剔除）之上；原文估算仅增至 \(512 \times 512\)（26.2 万）高斯就会触及 24 GB 显存上限，且 Table 3 未实测优化后 \(512 \times 512\) 或百万级真实场景能否跑通及对应帧率。作者在 Sec. 5（p. 15）也明确承认受实验平台限制尚未训练更大规模的高斯推理网络。</p></li>
@@ -565,7 +565,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <div class="lightbox" id="lightbox" aria-hidden="true">
   <div><img id="lightboxImg" alt=""><div class="lightbox-cap" id="lightboxCap"></div></div>
 </div>
-<script src="vendor/mermaid.min.js"></script>
+<script defer src="vendor/mermaid.min.js"></script>
 <script>
 const NAV_SECTIONS = [{"title": "研究求解 (5)", "collapsible": false, "items": [{"file": "paper_Sang-2018-WavefrontRecomposing.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sang 2018 · WavefrontRecomposing", "search": "Sang-2018-WavefrontRecomposing Sang 2018 · WavefrontRecomposing Interactive floating full-parallax digital three-dimensional light-field display based on wavefront recomposing 研究求解 Optics Express light-field-display wavefront-recomposing hfs compound-lens"}, {"file": "paper_Zhang-2025-ChrominanceLuminance.html", "badge": "研究", "badgeClass": "badge-research", "label": "Zhang 2025 · ChrominanceLuminance", "search": "Zhang-2025-ChrominanceLuminance Zhang 2025 · ChrominanceLuminance High-fidelity light-field display with enhanced information utilization by modulating chrominance and luminance separately 研究求解 Light: Science & Applications light-field-display chrominance-luminance perception-optics"}, {"file": "paper_Yang-2024-DirectL.html", "badge": "研究", "badgeClass": "badge-research", "label": "Yang 2024 · DirectL", "search": "Yang-2024-DirectL Yang 2024 · DirectL DirectL: Efficient Radiance Fields Rendering for 3D Light Field Displays 研究求解 ACM TOG radiance-fields light-field-rendering ray-order-rendering"}, {"file": "paper_Sim-2026-CoherentRaster.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sim 2026 · CoherentRaster", "search": "Sim-2026-CoherentRaster Sim 2026 · CoherentRaster CoherentRaster: Efficient 3D Gaussian Splatting for Light Field Displays 研究求解 SIGGRAPH 3dgs light-field-rendering subpixel-rasterization"}, {"file": "paper_Kim-2026-G2LF.html", "badge": "研究", "badgeClass": "badge-research", "label": "Kim 2026 · G2LF", "search": "Kim-2026-G2LF Kim 2026 · G2LF Real-time 3D Visualization of Radiance Fields on Light Field Displays 研究求解 PACMCGIT 3dgs light-field-rendering mpi-display-agnostic 4d-dynamic"}]}, {"title": "综述与专著 (1)", "collapsible": false, "items": [{"file": "paper_Sang-nd-3DDisplayMonograph.html", "badge": "专著", "badgeClass": "badge-survey", "label": "Sang · 3DDisplayMonograph", "search": "Sang-nd-3DDisplayMonograph Sang · 3DDisplayMonograph 3D显示技术（北邮光场与3D显示专著书稿，607页） 综述与专著 Monograph Manuscript light-field-display monograph optics-reference"}]}, {"title": "工程实践 (4)", "collapsible": false, "items": [{"file": "paper_Ji-2025-TextDrivenLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · TextDrivenLightField", "search": "Ji-2025-TextDrivenLightField Ji 2025 · TextDrivenLightField Text-driven light-field content editing for 3D light-field display based on Gaussian splatting 工程实践 Optics Express 3dgs text-editing light-field-display"}, {"file": "paper_Ji-2025-SingleImageHybridDiffusion.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · SingleImageHybridDiffusion", "search": "Ji-2025-SingleImageHybridDiffusion Ji 2025 · SingleImageHybridDiffusion Light-field image generation with a single image based on hybrid diffusion priors for 3D light-field displays 工程实践 Optics Express 3dgs single-image-generation diffusion-priors"}, {"file": "paper_Du-2026-AntialiasedMedicalLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Du 2026 · AntialiasedMedicalLightField", "search": "Du-2026-AntialiasedMedicalLightField Du 2026 · AntialiasedMedicalLightField High-quality medical content rendering for glasses-free 3D light-field interactive display based on anti-aliased 3DGS 工程实践 Optics Express 3dgs medical-3d anti-aliasing"}, {"file": "paper_Shi-2025-EditableFOVLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Shi 2025 · EditableFOVLightField", "search": "Shi-2025-EditableFOVLightField Shi 2025 · EditableFOVLightField Single-View Encoding of 3D Light Field Based on Editable Field of View Gaussian Splatting 工程实践 Photonics 3dgs splatter-image light-field-rendering"}]}];
 const CURRENT_FILE = "paper_Shi-2025-EditableFOVLightField.html";
@@ -728,5 +728,6 @@ const CURRENT_FILE = "paper_Shi-2025-EditableFOVLightField.html";
   }
 })();
 </script>
+<script defer src="enhance.js"></script>
 </body>
 </html>

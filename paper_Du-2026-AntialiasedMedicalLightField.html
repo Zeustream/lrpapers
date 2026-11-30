@@ -406,7 +406,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <aside class="sidebar" id="sidebar">
   <div class="brand">
     <div class="brand-icon">▦</div>
-    <div><a href="index.html">文献库</a><p>Markdown 源 · 离线阅读器</p></div>
+    <div><a href="index.html">lrpapers</a><p>文献精读笔记</p></div>
   </div>
   <input class="filter" id="navFilter" type="search" placeholder="筛选论文 / 报告…" autocomplete="off">
   <nav id="reportNav"></nav>
@@ -452,7 +452,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
        MLP1 拟合密度场 → Marching Cubes 粗网格 → 高斯视图监督细化（Eq. 6） → UV 展开 → MLP2 纹理烘焙
   → [阶段 e] 55 英寸 8K 65° 柱透镜光场显示 + Leap Motion 手势闭环（Fig. 4–6, p. 27219–27222）
        预计算子像素寻址掩膜（Eq. 7–8）+ 离轴相机矩阵（Eq. 9–10）+ 加权三指中心与动态通道交互（Eq. 11–12）</code></pre></div>
-<figure class="paper-fig"><img src="assets/Du-2026-AntialiasedMedicalLightField/fig1_framework.png" alt="Fig. 1 基于抗锯齿 3DGS 的医学光场显示与交互总体框架" loading="lazy"><figcaption>图 1（原文 Fig. 1, p. 27215）：五阶段系统管线，涵盖 (a) COLMAP 初始化、(b–c) 带 2D 协方差平滑的 3DGS 优化、(d) 基于 MLP 的纹理网格提取，以及 (e) 8K 光场屏掩膜加载与 Leap Motion 实时手势交互。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Du-2026-AntialiasedMedicalLightField/fig1_framework.png" alt="Fig. 1 基于抗锯齿 3DGS 的医学光场显示与交互总体框架" loading="lazy"><figcaption>图 1（原文 Fig. 1, p. 27215）：五阶段系统管线，涵盖 (a) COLMAP 初始化、(b–c) 带 2D 协方差平滑的 3DGS 优化、(d) 基于 MLP 的纹理网格提取，以及 (e) 8K 光场屏掩膜加载与 Leap Motion 实时手势交互。</figcaption></figure>
 <p>从工程复用的角度看，各模块的来源与本文改造点分工明确：</p>
 <div class="table-wrap"><table>
 <thead><tr><th>管线阶段</th><th>直接复用的现有模块</th><th>本文新增或改造的工程适配</th><th>原文位置</th></tr></thead>
@@ -479,7 +479,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <p><strong>折中与代价</strong>：这是整套系统<strong>保真度损失最严重的环节</strong>。Table 3（p. 27225）罕见地直接公开了转换前后的同视角定量对比：5 个医学模型从优化 3DGS 转为纹理网格后，PSNR 普遍下降 <strong>6.41–8.21 dB</strong>（均值下降 <strong>7.26 dB</strong>），SSIM 下降 0.025–0.040。转换后实际送往光场屏的网格 PSNR（33.00–37.30 dB），不仅远低于前端抗锯齿带来的 +1.37 dB 增益，甚至在全部 5 个模型上都低于 Table 1 中的 Instant-NGP（33.46–39.27 dB）。</p>
 <h3 id="3-倾斜柱透镜预计算寻址掩膜与动态通道手势防抖" data-title="3. 倾斜柱透镜预计算寻址掩膜与动态通道手势防抖">3. 倾斜柱透镜预计算寻址掩膜与动态通道手势防抖<a class="anchor no-math" href="#3-倾斜柱透镜预计算寻址掩膜与动态通道手势防抖" aria-label="本节链接">#</a></h3>
 <p>在光场硬件对接上（Fig. 4, p. 27219），55 英寸 8K LCD 搭配准直背光和倾斜柱透镜阵列（倾角 \(\alpha\)、物理节距 \(P\)、子像素宽 \(P_w\)、归一化节距 \(L = P / (P_w \cos\alpha)\)），在初始化时按 Eq. (7)–(8) 一次性算好每个子像素 \((i,j,k)\) 对应的视点编号 \(V(i,j,k)\) 存入寻址掩膜，运行时重复调用，免去每帧重算映射表。</p>
-<figure class="paper-fig"><img src="assets/Du-2026-AntialiasedMedicalLightField/fig4_optical_addressing.png" alt="Fig. 4 55 英寸 8K 倾斜柱透镜光学结构与子像素寻址原理" loading="lazy"><figcaption>图 2（原文 Fig. 4, p. 27219）：(a) 倾斜柱透镜覆盖的 RGB 子像素寻址几何；(b) 准直背光 + 55 英寸 8K LCD + 柱透镜阵列光路结构；(c) 实机原型展示心脏解剖模型。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Du-2026-AntialiasedMedicalLightField/fig4_optical_addressing.png" alt="Fig. 4 55 英寸 8K 倾斜柱透镜光学结构与子像素寻址原理" loading="lazy"><figcaption>图 2（原文 Fig. 4, p. 27219）：(a) 倾斜柱透镜覆盖的 RGB 子像素寻址几何；(b) 准直背光 + 55 英寸 8K LCD + 柱透镜阵列光路结构；(c) 实机原型展示心脏解剖模型。</figcaption></figure>
 <p>在手势交互上（Sec. 2.5, Fig. 5, Eq. 11–12, p. 27220–27221），系统做了两项实用工程处理：一是对拇指、食指和中指指尖坐标加权求交互中心 \(P_f\)（赋予位置更稳定的拇指更高权重），过滤单指跟踪抖动；二是引入<strong>动态通道分配（Dynamic Channel Allocation）</strong>，当一只手进入有效区并锁定对象后独占控制通道，直至离开或释放，防止邻近手部动作或多个模型引发控制串扰。这类似于实时图形界面中常见的“指针捕获锁 + 低通滤波”设计 <span class="tag tag-assoc">分析联想</span>。</p>
 <hr>
 <h2 id="四-实测表现与系统瓶颈" data-title="四、实测表现与系统瓶颈">四、实测表现与系统瓶颈<a class="anchor no-math" href="#四-实测表现与系统瓶颈" aria-label="本节链接">#</a></h2>
@@ -493,7 +493,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <tr><td>96 视点光场合成耗时与交互延迟</td><td>单视点 960×540，对比 Ray-casting 与无掩码 Splatting；含端到端手势刷新延迟</td><td>4K：合成 <strong>3.45 s</strong>（Vanilla 54.40 s / 无掩码 9.37 s），端到端延迟 <strong>48 ms</strong>；8K：合成 <strong>14.92 s</strong>（Vanilla 72.18 s / 无掩码 28.82 s），端到端延迟 <strong>67 ms</strong></td><td>预计算掩膜较无掩码提速约 1.9–2.7 倍，但单帧合成耗时与端到端交互延迟相差 72–222 倍（Table 5, p. 27229）</td></tr>
 <tr><td>实机显示与主观评测</td><td>55 英寸 8K 65° 屏实拍（-32.5°/0°/+32.5°）与 20 人盲测偏好</td><td>5 模型均具清晰水平视差，支持抓移/旋转/缩放；综合偏好胜 Nerfacto 90.5%、胜 3DGS 82.4%</td><td>展示了完整的无接触医学裸眼 3D 交互原型（Fig. 10–12, p. 27227–27229）</td></tr>
 </tbody></table></div>
-<figure class="paper-fig"><img src="assets/Du-2026-AntialiasedMedicalLightField/fig11_lightfield_display.png" alt="Fig. 11 55 英寸 8K 65° 光场屏实拍 5 个医学解剖模型" loading="lazy"><figcaption>图 3（原文 Fig. 11, p. 27228）：心脏、肺、大脑、人体与手术台 5 个医学模型在 55 英寸 8K 65° 柱透镜裸眼 3D 光场屏上于 -32.5°、0°、+32.5° 视角的实拍结果。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Du-2026-AntialiasedMedicalLightField/fig11_lightfield_display.png" alt="Fig. 11 55 英寸 8K 65° 光场屏实拍 5 个医学解剖模型" loading="lazy"><figcaption>图 3（原文 Fig. 11, p. 27228）：心脏、肺、大脑、人体与手术台 5 个医学模型在 55 英寸 8K 65° 柱透镜裸眼 3D 光场屏上于 -32.5°、0°、+32.5° 视角的实拍结果。</figcaption></figure>
 <p><strong>整条管线的核心瓶颈定位</strong>：</p>
 <ol>
 <li><p><strong>最大的保真度瓶颈是 3DGS→Mesh 转换（-6.41 至 -8.21 dB）</strong>：从 Table 3 可以清楚看到，为了适配传统显示与交互链路，中间的密度场拟合、Marching Cubes 离散化与 UV 烘焙抹平了大量精细解剖表面细节，幅度远大于前端抗锯齿获得的 +1.37 dB。</p></li>
@@ -565,7 +565,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <div class="lightbox" id="lightbox" aria-hidden="true">
   <div><img id="lightboxImg" alt=""><div class="lightbox-cap" id="lightboxCap"></div></div>
 </div>
-<script src="vendor/mermaid.min.js"></script>
+<script defer src="vendor/mermaid.min.js"></script>
 <script>
 const NAV_SECTIONS = [{"title": "研究求解 (5)", "collapsible": false, "items": [{"file": "paper_Sang-2018-WavefrontRecomposing.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sang 2018 · WavefrontRecomposing", "search": "Sang-2018-WavefrontRecomposing Sang 2018 · WavefrontRecomposing Interactive floating full-parallax digital three-dimensional light-field display based on wavefront recomposing 研究求解 Optics Express light-field-display wavefront-recomposing hfs compound-lens"}, {"file": "paper_Zhang-2025-ChrominanceLuminance.html", "badge": "研究", "badgeClass": "badge-research", "label": "Zhang 2025 · ChrominanceLuminance", "search": "Zhang-2025-ChrominanceLuminance Zhang 2025 · ChrominanceLuminance High-fidelity light-field display with enhanced information utilization by modulating chrominance and luminance separately 研究求解 Light: Science & Applications light-field-display chrominance-luminance perception-optics"}, {"file": "paper_Yang-2024-DirectL.html", "badge": "研究", "badgeClass": "badge-research", "label": "Yang 2024 · DirectL", "search": "Yang-2024-DirectL Yang 2024 · DirectL DirectL: Efficient Radiance Fields Rendering for 3D Light Field Displays 研究求解 ACM TOG radiance-fields light-field-rendering ray-order-rendering"}, {"file": "paper_Sim-2026-CoherentRaster.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sim 2026 · CoherentRaster", "search": "Sim-2026-CoherentRaster Sim 2026 · CoherentRaster CoherentRaster: Efficient 3D Gaussian Splatting for Light Field Displays 研究求解 SIGGRAPH 3dgs light-field-rendering subpixel-rasterization"}, {"file": "paper_Kim-2026-G2LF.html", "badge": "研究", "badgeClass": "badge-research", "label": "Kim 2026 · G2LF", "search": "Kim-2026-G2LF Kim 2026 · G2LF Real-time 3D Visualization of Radiance Fields on Light Field Displays 研究求解 PACMCGIT 3dgs light-field-rendering mpi-display-agnostic 4d-dynamic"}]}, {"title": "综述与专著 (1)", "collapsible": false, "items": [{"file": "paper_Sang-nd-3DDisplayMonograph.html", "badge": "专著", "badgeClass": "badge-survey", "label": "Sang · 3DDisplayMonograph", "search": "Sang-nd-3DDisplayMonograph Sang · 3DDisplayMonograph 3D显示技术（北邮光场与3D显示专著书稿，607页） 综述与专著 Monograph Manuscript light-field-display monograph optics-reference"}]}, {"title": "工程实践 (4)", "collapsible": false, "items": [{"file": "paper_Ji-2025-TextDrivenLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · TextDrivenLightField", "search": "Ji-2025-TextDrivenLightField Ji 2025 · TextDrivenLightField Text-driven light-field content editing for 3D light-field display based on Gaussian splatting 工程实践 Optics Express 3dgs text-editing light-field-display"}, {"file": "paper_Ji-2025-SingleImageHybridDiffusion.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · SingleImageHybridDiffusion", "search": "Ji-2025-SingleImageHybridDiffusion Ji 2025 · SingleImageHybridDiffusion Light-field image generation with a single image based on hybrid diffusion priors for 3D light-field displays 工程实践 Optics Express 3dgs single-image-generation diffusion-priors"}, {"file": "paper_Du-2026-AntialiasedMedicalLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Du 2026 · AntialiasedMedicalLightField", "search": "Du-2026-AntialiasedMedicalLightField Du 2026 · AntialiasedMedicalLightField High-quality medical content rendering for glasses-free 3D light-field interactive display based on anti-aliased 3DGS 工程实践 Optics Express 3dgs medical-3d anti-aliasing"}, {"file": "paper_Shi-2025-EditableFOVLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Shi 2025 · EditableFOVLightField", "search": "Shi-2025-EditableFOVLightField Shi 2025 · EditableFOVLightField Single-View Encoding of 3D Light Field Based on Editable Field of View Gaussian Splatting 工程实践 Photonics 3dgs splatter-image light-field-rendering"}]}];
 const CURRENT_FILE = "paper_Du-2026-AntialiasedMedicalLightField.html";
@@ -728,5 +728,6 @@ const CURRENT_FILE = "paper_Du-2026-AntialiasedMedicalLightField.html";
   }
 })();
 </script>
+<script defer src="enhance.js"></script>
 </body>
 </html>

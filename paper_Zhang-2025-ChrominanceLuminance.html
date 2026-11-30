@@ -406,7 +406,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <aside class="sidebar" id="sidebar">
   <div class="brand">
     <div class="brand-icon">▦</div>
-    <div><a href="index.html">文献库</a><p>Markdown 源 · 离线阅读器</p></div>
+    <div><a href="index.html">lrpapers</a><p>文献精读笔记</p></div>
   </div>
   <input class="filter" id="navFilter" type="search" placeholder="筛选论文 / 报告…" autocomplete="off">
   <nav id="reportNav"></nav>
@@ -448,7 +448,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <p>论文的切入点是人眼的另一项基本生理特性：视网膜对<strong>亮度（Luminance）与色度（Chrominance）的感知相对独立，且对亮度细节的分辨能力显著高于色度</strong>（Introduction, p. 2，Refs. [21–24]）。这一规律已广泛应用于视频与图像压缩（YUV、JPEG、MPEG、H.264/AVC 的色度子采样），在大幅减少色度数据量的同时仍能维持良好观感（p. 2）。</p>
 <blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：视频压缩只在存储和传输阶段降低色度分辨率，显示端依然把 YUV 解码回均匀 RGB 像素送到同一块屏幕。如果要在光场显示的<strong>物理光学层</strong>直接节省信息量，你会如何安排亮度与色度的载体，让二者分别采用不同像素密度又在空间同一视点汇合？</p></blockquote>
 <p><strong>论文的选择</strong>：将单层调制面板拆分为贴合使用的两层独立光学膜——<strong>高密度亮度调制膜（LMF）</strong>与<strong>低密度色度调制膜（CMF）</strong>（Fig. 1, pp. 3–4）。</p>
-<figure class="paper-fig"><img src="assets/Zhang-2025-ChrominanceLuminance/fig1_system_architecture.png" alt="Fig. 1 色度与亮度分离调制的静态光场显示系统架构" loading="lazy"><figcaption>图 1（原文 Fig. 1, p. 3）：(a) 准直光源（CLS）、亮度调制膜（LMF）、色度调制膜（CMF）与双向角度调制光栅（BAMG）组成的静态光场显示光路；(b)–(d) 全彩视差图阵列拆分为低密度色度阵列与高密度亮度阵列，分别合成印制于 CMF 与 LMF。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Zhang-2025-ChrominanceLuminance/fig1_system_architecture.png" alt="Fig. 1 色度与亮度分离调制的静态光场显示系统架构" loading="lazy"><figcaption>图 1（原文 Fig. 1, p. 3）：(a) 准直光源（CLS）、亮度调制膜（LMF）、色度调制膜（CMF）与双向角度调制光栅（BAMG）组成的静态光场显示光路；(b)–(d) 全彩视差图阵列拆分为低密度色度阵列与高密度亮度阵列，分别合成印制于 CMF 与 LMF。</figcaption></figure>
 <p>在 80 LPI 光控单元下，两层膜的信息分配为（pp. 5–7）：</p>
 <ul>
 <li><p><strong>LMF</strong>：承载 <strong>\(100 \times 100 = 10,000\)</strong> 个亮度视点，像素密度 <strong>8000 DPI</strong>；</p></li>
@@ -469,7 +469,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <li><p><strong>准直光源（CLS）</strong>：用 \(3\text{ mm} \times 3\text{ mm}\) 白光 LED 置于直径 40 cm、焦距 30 cm 菲涅尔透镜焦面处，将各色光发散角压缩至 <strong>\(&lt;2^\circ\)</strong>，抑制双膜离焦与色差（p. 4, p. 10）。</p></li>
 <li><p><strong>双向角度调制光栅（BAMG）</strong>：正交排布的 80 LPI 6 阶非球面柱透镜阵列（节距 \(p=p&#x27;=0.3175\text{ mm}\)），优化面型参数使等距入射光束 \(\Delta D\) 在 <strong>1100 mm</strong> 观看面形成等距视点 \(\Delta L\)（Fig. 2, pp. 4–5）。制造时采用<strong>刻意公差偏置策略</strong>，将设计 \(100^\circ\) 略微收敛至实测 <strong>\(98.2^\circ \times 97.7^\circ\)</strong>，确保装配误差下角分辨率仍大于 1 PIPD（pp. 4–5）。</p></li>
 </ul>
-<figure class="paper-fig"><img src="assets/Zhang-2025-ChrominanceLuminance/fig2_bamg_optical_design.png" alt="Fig. 2 双向角度调制光栅光学设计与等距视点仿真" loading="lazy"><figcaption>图 2（原文 Fig. 2, p. 4）：(a) 光控单元结构与物像映射；(b)–(e) \(y\text{-}z\) 与 \(x\text{-}z\) 正交 6 阶非球面柱透镜参数及 1100 mm 处等距视点（\(\Delta D \to \Delta L\)）光线追迹结果。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Zhang-2025-ChrominanceLuminance/fig2_bamg_optical_design.png" alt="Fig. 2 双向角度调制光栅光学设计与等距视点仿真" loading="lazy"><figcaption>图 2（原文 Fig. 2, p. 4）：(a) 光控单元结构与物像映射；(b)–(e) \(y\text{-}z\) 与 \(x\text{-}z\) 正交 6 阶非球面柱透镜参数及 1100 mm 处等距视点（\(\Delta D \to \Delta L\)）光线追迹结果。</figcaption></figure>
 <hr>
 <h2 id="三-拆解承重机制" data-title="三、拆解承重机制">三、拆解承重机制<a class="anchor no-math" href="#三-拆解承重机制" aria-label="本节链接">#</a></h2>
 <h3 id="机制-1-基于反向光线追迹的双层非对称映射" data-title="机制 1：基于反向光线追迹的双层非对称映射">机制 1：基于反向光线追迹的双层非对称映射<a class="anchor no-math" href="#机制-1-基于反向光线追迹的双层非对称映射" aria-label="本节链接">#</a></h3>
@@ -501,8 +501,8 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <tr><td>2. 同等信息量下，色亮分离是否优于传统单层方案？</td><td>控制单位面积信息量相同（IQPSI = 9.11 MB/in²）：本文方案（LMF 7.63 MB + CMF 1.48 MB）vs. 传统 1784 PPI 全彩方案；9 视角与局部放大实拍</td><td>传统 1784 PPI 局部明显模糊发白；本文方案在 9 视角及局部放大中保留了更锐利的纹理与轮廓层次</td><td>证明在不增加总信息量前提下，按人眼特性非对称分配通道可显著提高信息利用效率</td><td>Discussion, p. 8; Fig. 6, p. 9</td></tr>
 <tr><td>3. 系统能否兼顾宽全视差视场与高视点数？</td><td>实测 FOV、空间分辨率、视点数及宣称景深，对比双 8K LCD（3,751 视点）与 120° 水平时分背光（192 视点）</td><td>实测 FOV 达 <strong>98.2° × 97.7°</strong>、分辨率 <strong>\(1000 \times 1000\)</strong>、亮度视点 <strong>10,000</strong>、宣称景深 <strong>45 cm</strong></td><td>说明借助成熟平面工艺的错位组合，可在静态原型上以等效 1784 PPI 信息量触及万级全视差视点</td><td>Abstract, p. 1; p. 3, p. 8</td></tr>
 </tbody></table></div>
-<figure class="paper-fig"><img src="assets/Zhang-2025-ChrominanceLuminance/fig5_cmf_lmf_decoupled.png" alt="Fig. 5 CMF 与 LMF 实物显微及单膜独立显示效果" loading="lazy"><figcaption>图 3（原文 Fig. 5, p. 8）：(a) 720 PPI 色度膜与显微细节；(b) 8000 DPI 亮度膜与显微细节；(c) 仅保留 LMF 的 9 视角黑白 3D 效果；(d) 仅保留 CMF 的 9 视角彩色轮廓效果。</figcaption></figure>
-<figure class="paper-fig"><img src="assets/Zhang-2025-ChrominanceLuminance/fig6_comparison_results.png" alt="Fig. 6 等信息量下传统 1784 PPI 与色亮分离方法的对比实拍" loading="lazy"><figcaption>图 4（原文 Fig. 6, p. 9）：单位面积信息量同为 9.11 MB/in² 时的实拍对比。按图面实际排布：(a)(c)(d) 为传统 1784 PPI 方法的 9 视角实拍、光控单元显微与局部放大；(b)(e)(f) 为本文方法的 9 视角实拍、局部放大与显微图（注：原文图注的 b/c/d 字母与图面排布存在错位）。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Zhang-2025-ChrominanceLuminance/fig5_cmf_lmf_decoupled.png" alt="Fig. 5 CMF 与 LMF 实物显微及单膜独立显示效果" loading="lazy"><figcaption>图 3（原文 Fig. 5, p. 8）：(a) 720 PPI 色度膜与显微细节；(b) 8000 DPI 亮度膜与显微细节；(c) 仅保留 LMF 的 9 视角黑白 3D 效果；(d) 仅保留 CMF 的 9 视角彩色轮廓效果。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Zhang-2025-ChrominanceLuminance/fig6_comparison_results.png" alt="Fig. 6 等信息量下传统 1784 PPI 与色亮分离方法的对比实拍" loading="lazy"><figcaption>图 4（原文 Fig. 6, p. 9）：单位面积信息量同为 9.11 MB/in² 时的实拍对比。按图面实际排布：(a)(c)(d) 为传统 1784 PPI 方法的 9 视角实拍、光控单元显微与局部放大；(b)(e)(f) 为本文方法的 9 视角实拍、局部放大与显微图（注：原文图注的 b/c/d 字母与图面排布存在错位）。</figcaption></figure>
 <hr>
 <h2 id="五-理解校正" data-title="五、理解校正">五、理解校正<a class="anchor no-math" href="#五-理解校正" aria-label="本节链接">#</a></h2>
 <ol>
@@ -568,7 +568,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <div class="lightbox" id="lightbox" aria-hidden="true">
   <div><img id="lightboxImg" alt=""><div class="lightbox-cap" id="lightboxCap"></div></div>
 </div>
-<script src="vendor/mermaid.min.js"></script>
+<script defer src="vendor/mermaid.min.js"></script>
 <script>
 const NAV_SECTIONS = [{"title": "研究求解 (5)", "collapsible": false, "items": [{"file": "paper_Sang-2018-WavefrontRecomposing.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sang 2018 · WavefrontRecomposing", "search": "Sang-2018-WavefrontRecomposing Sang 2018 · WavefrontRecomposing Interactive floating full-parallax digital three-dimensional light-field display based on wavefront recomposing 研究求解 Optics Express light-field-display wavefront-recomposing hfs compound-lens"}, {"file": "paper_Zhang-2025-ChrominanceLuminance.html", "badge": "研究", "badgeClass": "badge-research", "label": "Zhang 2025 · ChrominanceLuminance", "search": "Zhang-2025-ChrominanceLuminance Zhang 2025 · ChrominanceLuminance High-fidelity light-field display with enhanced information utilization by modulating chrominance and luminance separately 研究求解 Light: Science & Applications light-field-display chrominance-luminance perception-optics"}, {"file": "paper_Yang-2024-DirectL.html", "badge": "研究", "badgeClass": "badge-research", "label": "Yang 2024 · DirectL", "search": "Yang-2024-DirectL Yang 2024 · DirectL DirectL: Efficient Radiance Fields Rendering for 3D Light Field Displays 研究求解 ACM TOG radiance-fields light-field-rendering ray-order-rendering"}, {"file": "paper_Sim-2026-CoherentRaster.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sim 2026 · CoherentRaster", "search": "Sim-2026-CoherentRaster Sim 2026 · CoherentRaster CoherentRaster: Efficient 3D Gaussian Splatting for Light Field Displays 研究求解 SIGGRAPH 3dgs light-field-rendering subpixel-rasterization"}, {"file": "paper_Kim-2026-G2LF.html", "badge": "研究", "badgeClass": "badge-research", "label": "Kim 2026 · G2LF", "search": "Kim-2026-G2LF Kim 2026 · G2LF Real-time 3D Visualization of Radiance Fields on Light Field Displays 研究求解 PACMCGIT 3dgs light-field-rendering mpi-display-agnostic 4d-dynamic"}]}, {"title": "综述与专著 (1)", "collapsible": false, "items": [{"file": "paper_Sang-nd-3DDisplayMonograph.html", "badge": "专著", "badgeClass": "badge-survey", "label": "Sang · 3DDisplayMonograph", "search": "Sang-nd-3DDisplayMonograph Sang · 3DDisplayMonograph 3D显示技术（北邮光场与3D显示专著书稿，607页） 综述与专著 Monograph Manuscript light-field-display monograph optics-reference"}]}, {"title": "工程实践 (4)", "collapsible": false, "items": [{"file": "paper_Ji-2025-TextDrivenLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · TextDrivenLightField", "search": "Ji-2025-TextDrivenLightField Ji 2025 · TextDrivenLightField Text-driven light-field content editing for 3D light-field display based on Gaussian splatting 工程实践 Optics Express 3dgs text-editing light-field-display"}, {"file": "paper_Ji-2025-SingleImageHybridDiffusion.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · SingleImageHybridDiffusion", "search": "Ji-2025-SingleImageHybridDiffusion Ji 2025 · SingleImageHybridDiffusion Light-field image generation with a single image based on hybrid diffusion priors for 3D light-field displays 工程实践 Optics Express 3dgs single-image-generation diffusion-priors"}, {"file": "paper_Du-2026-AntialiasedMedicalLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Du 2026 · AntialiasedMedicalLightField", "search": "Du-2026-AntialiasedMedicalLightField Du 2026 · AntialiasedMedicalLightField High-quality medical content rendering for glasses-free 3D light-field interactive display based on anti-aliased 3DGS 工程实践 Optics Express 3dgs medical-3d anti-aliasing"}, {"file": "paper_Shi-2025-EditableFOVLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Shi 2025 · EditableFOVLightField", "search": "Shi-2025-EditableFOVLightField Shi 2025 · EditableFOVLightField Single-View Encoding of 3D Light Field Based on Editable Field of View Gaussian Splatting 工程实践 Photonics 3dgs splatter-image light-field-rendering"}]}];
 const CURRENT_FILE = "paper_Zhang-2025-ChrominanceLuminance.html";
@@ -731,5 +731,6 @@ const CURRENT_FILE = "paper_Zhang-2025-ChrominanceLuminance.html";
   }
 })();
 </script>
+<script defer src="enhance.js"></script>
 </body>
 </html>

@@ -406,7 +406,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <aside class="sidebar" id="sidebar">
   <div class="brand">
     <div class="brand-icon">▦</div>
-    <div><a href="index.html">文献库</a><p>Markdown 源 · 离线阅读器</p></div>
+    <div><a href="index.html">lrpapers</a><p>文献精读笔记</p></div>
   </div>
   <input class="filter" id="navFilter" type="search" placeholder="筛选论文 / 报告…" autocomplete="off">
   <nav id="reportNav"></nav>
@@ -454,7 +454,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <p>但论文指出，11.20 mm 的节距在传统 InI 中不可行——人眼可以直接分辨出单个透镜单元的轮廓和间隙，无法把画面融合成连续的 3D 像，如图 1(a) 所示（Sec. 2, p. 8885）。</p>
 <blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：如果已经用 \(53 \times 30\) 块口径 9 mm 的大透镜换取了 9216 视点和 45° 视场，但在不缩回微透镜的前提下，人眼直接看到了透镜网格和碎裂的子图像——你会考虑在光路的什么位置加入什么元件，把离散的透镜出射光重新合成为连续 3D 像？</p></blockquote>
 <p><strong>论文的选择</strong>：在透镜阵列前方 <strong>200 mm</strong> 处放置一块<strong>全息功能屏（Holographic Functional Screen, HFS）</strong>，将结构改为“透镜阵列投射 + HFS 波前重构”（Sec. 2, Fig. 1–2, p. 8885–8886；距离参数见 Sec. 3, p. 8887）。</p>
-<figure class="paper-fig"><img src="assets/Sang-2018-WavefrontRecomposing/fig1_ini_vs_wavefront.png" alt="Fig. 1 传统集成成像与复合透镜+HFS光场显示的对比" loading="lazy"><figcaption>图 1（原文 Fig. 1, p. 8885）：(a) 无 HFS 且使用普通透镜时，成像面可见明显的透镜阵列网格与畸变元图像；(b) 引入复合透镜阵列与 HFS 后，透镜网格不可见，得到连续清晰的 3D 像与校正后的元图像。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Sang-2018-WavefrontRecomposing/fig1_ini_vs_wavefront.png" alt="Fig. 1 传统集成成像与复合透镜+HFS光场显示的对比" loading="lazy"><figcaption>图 1（原文 Fig. 1, p. 8885）：(a) 无 HFS 且使用普通透镜时，成像面可见明显的透镜阵列网格与畸变元图像；(b) 引入复合透镜阵列与 HFS 后，透镜网格不可见，得到连续清晰的 3D 像与校正后的元图像。</figcaption></figure>
 <p>可以把这一步理解为<strong>将“光线方向分配”与“人眼观察面”分开</strong>（合理重建）：在传统 InI 中，透镜阵列直接面向观察者，大节距结构会直接进入视野；加入 HFS 后，大口径透镜阵列退到后方，仅负责把 \(96 \times 96\) 组定向光束投射到 HFS 上，观察者看到的是 HFS 空间中重构出的悬浮 3D 像，物理透镜结构不再可见（Sec. 2, p. 8885–8887）。这类似于投影显示中“透镜组负责光束形成、屏幕负责成像呈现”的分工思路 <span class="tag tag-assoc">分析联想</span>。</p>
 <hr>
 <h3 id="转折-2-普通漫散射屏会丢失方向信息-需要受控扩散角的全息功能屏" data-title="转折 2：普通漫散射屏会丢失方向信息，需要受控扩散角的全息功能屏">转折 2：普通漫散射屏会丢失方向信息，需要受控扩散角的全息功能屏<a class="anchor no-math" href="#转折-2-普通漫散射屏会丢失方向信息-需要受控扩散角的全息功能屏" aria-label="本节链接">#</a></h3>
@@ -462,7 +462,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：如果把 200 mm 处的 HFS 换成普通磨砂玻璃，透镜网格确实会被遮蔽，但为什么 3D 悬浮效果会随之消失？这块屏幕在角度分布上需要满足什么条件？</p></blockquote>
 <p>普通磨砂玻璃会把特定方向的入射光向大角度均匀散射，破坏光线的方向对应关系，使不同视角混叠成模糊的 2D 画面，3D 深度与视差随之丧失。</p>
 <p><strong>论文的选择</strong>：采用全息曝光制备含<strong>完全随机散斑微结构的全息功能屏（HFS）</strong>，通过调节曝光掩膜孔径控制散斑形状与尺寸，使 HFS 仅按与系统几何匹配的<strong>窄空间扩散角 \(\omega_{mn}\)</strong> 扩展每束入射光（Sec. 2, Fig. 2, p. 8885–8886）。</p>
-<figure class="paper-fig"><img src="assets/Sang-2018-WavefrontRecomposing/fig2_hfs_recompose.png" alt="Fig. 2 全息功能屏波前重构示意图" loading="lazy"><figcaption>图 2（原文 Fig. 2, p. 8886）：\(53 \times 30\) 透镜阵列将 \(96 \times 96\) 个视点光束同时投向 HFS 上的各位置 \(H_{ij}\)，HFS 按受控扩散角 \(\omega_{mn}\) 将相邻光束平滑衔接为连续出射光场 \(\Omega_{ij}\)。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Sang-2018-WavefrontRecomposing/fig2_hfs_recompose.png" alt="Fig. 2 全息功能屏波前重构示意图" loading="lazy"><figcaption>图 2（原文 Fig. 2, p. 8886）：\(53 \times 30\) 透镜阵列将 \(96 \times 96\) 个视点光束同时投向 HFS 上的各位置 \(H_{ij}\)，HFS 按受控扩散角 \(\omega_{mn}\) 将相邻光束平滑衔接为连续出射光场 \(\Omega_{ij}\)。</figcaption></figure>
 <p><strong>为什么有效</strong>：</p>
 <ul>
 <li>来自不同透镜单元的光束在 HFS 同一点 \(H_{ij}\) 汇聚后，各自扩展一个刚好覆盖相邻视点间隙的小立体角 \(\omega_{mn}\)。这在技术思路上很接近<strong>数字信号处理或图形学里的低通重建滤波（reconstruction filter）</strong> <span class="tag tag-assoc">分析联想</span>：离散采样的视点直接观察会产生“跳变和网格混叠”，用宽度恰好等于采样间隔的核函数做一次光学卷积，就能把离散样本平滑插值为连续光场，同时避免过宽滤波带来的模糊与视角串扰。</li>
@@ -480,7 +480,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 </ul>
 <blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：既不能把 9 mm 口径缩回微透镜，也不便为 1590 个阵列单元配备厚重的多片相机镜头组。你会如何以尽量简单的透镜结构，在可制造厚度与 45° 离轴像差抑制之间取得平衡？</p></blockquote>
 <p><strong>论文的选择</strong>：将每个单元改为<strong>两片式复合透镜（compound lens）</strong>，选用高折射率玻璃 <code>H-ZLAF90</code>，通过<strong>阻尼最小二乘法（damped least-squares）</strong>联合优化初级与高阶像差（Sec. 2, Fig. 3(a), p. 8886）。</p>
-<figure class="paper-fig"><img src="assets/Sang-2018-WavefrontRecomposing/fig3_compound_lens_mtf.png" alt="Fig. 3 复合透镜优化结构参数与 MTF 对比" loading="lazy"><figcaption>图 3（原文 Fig. 3, p. 8886）：(a) 优化后的两片式复合透镜参数（口径 9.0 mm，两片厚度 3.0 mm 与 2.7 mm，空气隙 2.2 mm，有效焦距 13.28 mm，材料 H-ZLAF90）；(b) 复合透镜与同参数单透镜在 0°、16°、22.5° 三个视角下的 MTF 对比。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Sang-2018-WavefrontRecomposing/fig3_compound_lens_mtf.png" alt="Fig. 3 复合透镜优化结构参数与 MTF 对比" loading="lazy"><figcaption>图 3（原文 Fig. 3, p. 8886）：(a) 优化后的两片式复合透镜参数（口径 9.0 mm，两片厚度 3.0 mm 与 2.7 mm，空气隙 2.2 mm，有效焦距 13.28 mm，材料 H-ZLAF90）；(b) 复合透镜与同参数单透镜在 0°、16°、22.5° 三个视角下的 MTF 对比。</figcaption></figure>
 <p>这个思路与传统光学设计里的<strong>双片消像差物镜（doublet）</strong>一脉相承 <span class="tag tag-assoc">分析联想</span>：相比单片透镜只有两个曲率面，两片结构配合中间 2.2 mm 空气隙提供了四个曲率面和间隔自由度，可以把球差、彗差与畸变在 45° 视场内平衡到较低水平。结合 HFS 对光分布的整形，全视场畸变从 <strong>\(&gt;20\%\) 降至 \(&lt;1.9\%\)</strong>（Sec. 2, Fig. 4(b), p. 8887）。</p>
 <hr>
 <h3 id="转折-4-软件端通过反向光线追迹完成-9216-视点的实时编码" data-title="转折 4：软件端通过反向光线追迹完成 9216 视点的实时编码">转折 4：软件端通过反向光线追迹完成 9216 视点的实时编码<a class="anchor no-math" href="#转折-4-软件端通过反向光线追迹完成-9216-视点的实时编码" aria-label="本节链接">#</a></h3>
@@ -522,9 +522,9 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <tr><td>3. 9216 视点是否实现上下左右全视差与正确遮挡？</td><td>佛头 3D 像在中心及上/下/左/右 22° 五个角度实拍</td><td>五个角度下轮廓清晰、透视和遮挡自然，未见透镜网格或明显跳变</td><td>验证了大节距阵列配合 HFS 重构连续全视差悬浮像的可行性</td><td>Fig. 6, p. 8888</td></tr>
 <tr><td>4. 系统能否用于真实医学与显微体数据的动态交互？</td><td>心脏血管医学数据；105 层（800 nm 间距）红染螨虫 &amp; 251 层（200 nm 间距）混合花粉显微数据</td><td>清晰显示深度 \(&gt;30\text{ cm}\)；旋转、缩放交互达 <strong>25 fps</strong>，多层荧光颜色与空间层次可辨</td><td>说明整套硬件与反向光追编码能够支持真实生物/医疗数据的动态观察</td><td>Fig. 7–8, p. 8888–8889</td></tr>
 </tbody></table></div>
-<figure class="paper-fig"><img src="assets/Sang-2018-WavefrontRecomposing/fig4_distortion_curves.png" alt="Fig. 4 畸变曲线对比" loading="lazy"><figcaption>图 4（原文 Fig. 4, p. 8887）：(a) 传统单透镜无 HFS 时，不同成像距离下的边界畸变均超过 20%；(b) 复合透镜与 HFS 将全视场畸变控制在 1.9% 以下。</figcaption></figure>
-<figure class="paper-fig"><img src="assets/Sang-2018-WavefrontRecomposing/fig5_single_vs_compound_photo.png" alt="Fig. 5 单透镜与复合透镜实拍 3D 心脏对比" loading="lazy"><figcaption>图 5（原文 Fig. 5, p. 8887）：(a) 使用传统单透镜阵列拍摄的 3D 像较模糊；(b) 使用两片式复合透镜阵列后，心脏血管细节更清晰。</figcaption></figure>
-<figure class="paper-fig"><img src="assets/Sang-2018-WavefrontRecomposing/fig6_buddha_parallax.png" alt="Fig. 6 佛头编码元图像与五视角全视差实拍" loading="lazy"><figcaption>图 6（原文 Fig. 6, p. 8888）：(a) 加载在 5K 面板上的编码元图像阵列；(b) 佛头 3D 光场像在中心及上/下/左/右 22° 位置的实拍结果。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Sang-2018-WavefrontRecomposing/fig4_distortion_curves.png" alt="Fig. 4 畸变曲线对比" loading="lazy"><figcaption>图 4（原文 Fig. 4, p. 8887）：(a) 传统单透镜无 HFS 时，不同成像距离下的边界畸变均超过 20%；(b) 复合透镜与 HFS 将全视场畸变控制在 1.9% 以下。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Sang-2018-WavefrontRecomposing/fig5_single_vs_compound_photo.png" alt="Fig. 5 单透镜与复合透镜实拍 3D 心脏对比" loading="lazy"><figcaption>图 5（原文 Fig. 5, p. 8887）：(a) 使用传统单透镜阵列拍摄的 3D 像较模糊；(b) 使用两片式复合透镜阵列后，心脏血管细节更清晰。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Sang-2018-WavefrontRecomposing/fig6_buddha_parallax.png" alt="Fig. 6 佛头编码元图像与五视角全视差实拍" loading="lazy"><figcaption>图 6（原文 Fig. 6, p. 8888）：(a) 加载在 5K 面板上的编码元图像阵列；(b) 佛头 3D 光场像在中心及上/下/左/右 22° 位置的实拍结果。</figcaption></figure>
 <hr>
 <h2 id="五-理解校正" data-title="五、理解校正">五、理解校正<a class="anchor no-math" href="#五-理解校正" aria-label="本节链接">#</a></h2>
 <ol>
@@ -599,7 +599,7 @@ Fig. 4 将“单透镜 vs. 复合透镜”与“无 HFS vs. 有 HFS”合并对�
 <div class="lightbox" id="lightbox" aria-hidden="true">
   <div><img id="lightboxImg" alt=""><div class="lightbox-cap" id="lightboxCap"></div></div>
 </div>
-<script src="vendor/mermaid.min.js"></script>
+<script defer src="vendor/mermaid.min.js"></script>
 <script>
 const NAV_SECTIONS = [{"title": "研究求解 (5)", "collapsible": false, "items": [{"file": "paper_Sang-2018-WavefrontRecomposing.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sang 2018 · WavefrontRecomposing", "search": "Sang-2018-WavefrontRecomposing Sang 2018 · WavefrontRecomposing Interactive floating full-parallax digital three-dimensional light-field display based on wavefront recomposing 研究求解 Optics Express light-field-display wavefront-recomposing hfs compound-lens"}, {"file": "paper_Zhang-2025-ChrominanceLuminance.html", "badge": "研究", "badgeClass": "badge-research", "label": "Zhang 2025 · ChrominanceLuminance", "search": "Zhang-2025-ChrominanceLuminance Zhang 2025 · ChrominanceLuminance High-fidelity light-field display with enhanced information utilization by modulating chrominance and luminance separately 研究求解 Light: Science & Applications light-field-display chrominance-luminance perception-optics"}, {"file": "paper_Yang-2024-DirectL.html", "badge": "研究", "badgeClass": "badge-research", "label": "Yang 2024 · DirectL", "search": "Yang-2024-DirectL Yang 2024 · DirectL DirectL: Efficient Radiance Fields Rendering for 3D Light Field Displays 研究求解 ACM TOG radiance-fields light-field-rendering ray-order-rendering"}, {"file": "paper_Sim-2026-CoherentRaster.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sim 2026 · CoherentRaster", "search": "Sim-2026-CoherentRaster Sim 2026 · CoherentRaster CoherentRaster: Efficient 3D Gaussian Splatting for Light Field Displays 研究求解 SIGGRAPH 3dgs light-field-rendering subpixel-rasterization"}, {"file": "paper_Kim-2026-G2LF.html", "badge": "研究", "badgeClass": "badge-research", "label": "Kim 2026 · G2LF", "search": "Kim-2026-G2LF Kim 2026 · G2LF Real-time 3D Visualization of Radiance Fields on Light Field Displays 研究求解 PACMCGIT 3dgs light-field-rendering mpi-display-agnostic 4d-dynamic"}]}, {"title": "综述与专著 (1)", "collapsible": false, "items": [{"file": "paper_Sang-nd-3DDisplayMonograph.html", "badge": "专著", "badgeClass": "badge-survey", "label": "Sang · 3DDisplayMonograph", "search": "Sang-nd-3DDisplayMonograph Sang · 3DDisplayMonograph 3D显示技术（北邮光场与3D显示专著书稿，607页） 综述与专著 Monograph Manuscript light-field-display monograph optics-reference"}]}, {"title": "工程实践 (4)", "collapsible": false, "items": [{"file": "paper_Ji-2025-TextDrivenLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · TextDrivenLightField", "search": "Ji-2025-TextDrivenLightField Ji 2025 · TextDrivenLightField Text-driven light-field content editing for 3D light-field display based on Gaussian splatting 工程实践 Optics Express 3dgs text-editing light-field-display"}, {"file": "paper_Ji-2025-SingleImageHybridDiffusion.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · SingleImageHybridDiffusion", "search": "Ji-2025-SingleImageHybridDiffusion Ji 2025 · SingleImageHybridDiffusion Light-field image generation with a single image based on hybrid diffusion priors for 3D light-field displays 工程实践 Optics Express 3dgs single-image-generation diffusion-priors"}, {"file": "paper_Du-2026-AntialiasedMedicalLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Du 2026 · AntialiasedMedicalLightField", "search": "Du-2026-AntialiasedMedicalLightField Du 2026 · AntialiasedMedicalLightField High-quality medical content rendering for glasses-free 3D light-field interactive display based on anti-aliased 3DGS 工程实践 Optics Express 3dgs medical-3d anti-aliasing"}, {"file": "paper_Shi-2025-EditableFOVLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Shi 2025 · EditableFOVLightField", "search": "Shi-2025-EditableFOVLightField Shi 2025 · EditableFOVLightField Single-View Encoding of 3D Light Field Based on Editable Field of View Gaussian Splatting 工程实践 Photonics 3dgs splatter-image light-field-rendering"}]}];
 const CURRENT_FILE = "paper_Sang-2018-WavefrontRecomposing.html";
@@ -762,5 +762,6 @@ const CURRENT_FILE = "paper_Sang-2018-WavefrontRecomposing.html";
   }
 })();
 </script>
+<script defer src="enhance.js"></script>
 </body>
 </html>

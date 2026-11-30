@@ -406,7 +406,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <aside class="sidebar" id="sidebar">
   <div class="brand">
     <div class="brand-icon">▦</div>
-    <div><a href="index.html">文献库</a><p>Markdown 源 · 离线阅读器</p></div>
+    <div><a href="index.html">lrpapers</a><p>文献精读笔记</p></div>
   </div>
   <input class="filter" id="navFilter" type="search" placeholder="筛选论文 / 报告…" autocomplete="off">
   <nav id="reportNav"></nav>
@@ -449,7 +449,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
   → [阶段 b] 双级串联精修模块（免重训 IP2P + 跨视点注意力 + 三通道平均） → 可选 Lang SAM 局部掩码（得 I_r）
   → [阶段 c] 代数控制（Generation Control）3DGS 微调（5k–10k iter） → 编辑后的 3DGS
   → [阶段 d] 预加载斜置柱镜编码掩码 + 剪切相机阵列 + GPU 有效子像素直接泼溅 → 8K 光场图上屏</code></pre></div>
-<figure class="paper-fig"><img src="assets/Ji-2025-TextDrivenLightField/fig1_framework.png" alt="Fig. 1 文本驱动 3DGS 光场内容编辑总体框架" loading="lazy"><figcaption>图 1（原文 Fig. 1, p. 957）：四阶段管线，依次完成关键视点深度感知融合 (a)、双级跨视点精修与可选局部编辑 (b)、代数控制 3DGS 优化 (c) 以及掩码引导的 3DGS 光场编码显示 (d)。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Ji-2025-TextDrivenLightField/fig1_framework.png" alt="Fig. 1 文本驱动 3DGS 光场内容编辑总体框架" loading="lazy"><figcaption>图 1（原文 Fig. 1, p. 957）：四阶段管线，依次完成关键视点深度感知融合 (a)、双级跨视点精修与可选局部编辑 (b)、代数控制 3DGS 优化 (c) 以及掩码引导的 3DGS 光场编码显示 (d)。</figcaption></figure>
 <p>各模块的“直接复用”与“本文改造适配”分工如下：</p>
 <div class="table-wrap"><table>
 <thead><tr><th>管线环节</th><th>直接复用的现有模块</th><th>本文新增或改造的工程适配</th><th>原文位置</th></tr></thead>
@@ -479,7 +479,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <h3 id="3-预加载编码掩码-gpu-有效子像素直接泼溅" data-title="3. 预加载编码掩码 + GPU 有效子像素直接泼溅">3. 预加载编码掩码 + GPU 有效子像素直接泼溅<a class="anchor no-math" href="#3-预加载编码掩码-gpu-有效子像素直接泼溅" aria-label="本节链接">#</a></h3>
 <blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：斜置柱镜 8K 96 视点屏上，相邻 R/G/B 子像素通常分属不同视角。在 3DGS 中直接“按有效子像素分配 GPU 线程做泼溅”，是否一定比“先用常规瓦片渲染 96 张低分辨率视点图再查表重排”更快？</p></blockquote>
 <p>系统按柱镜倾角 \(\alpha\)、归一化节距 \(L\) 与视点数 \(N=96\) 离线算出每个子像素的视点索引 \(V(i,j,k)\) 并常驻内存（Eq. 12, p. 962），配合含零视差面 \(d_{\text{scr}}\) 的剪切相机阵列（Eq. 13–14）呈现正负立体深度。渲染阶段（Fig. 4, p. 963），GPU 完成视锥剔除与 2D 投影后，直接按有效子像素分配线程执行深度混合写入 8K 缓冲（Eq. 15）。</p>
-<figure class="paper-fig"><img src="assets/Ji-2025-TextDrivenLightField/fig4_rendering_pipeline.png" alt="Fig. 4 文本驱动 3D 光场内容编辑系统的 CPU-GPU 并行渲染管线" loading="lazy"><figcaption>图 2（原文 Fig. 4, p. 963）：基于 LibTorch + CUDA + OpenGL 的 CPU–GPU 并行管线，GPU 在 2D 高斯投影后按有效子像素分配泼溅线程并输出至像素缓冲区。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Ji-2025-TextDrivenLightField/fig4_rendering_pipeline.png" alt="Fig. 4 文本驱动 3D 光场内容编辑系统的 CPU-GPU 并行渲染管线" loading="lazy"><figcaption>图 2（原文 Fig. 4, p. 963）：基于 LibTorch + CUDA + OpenGL 的 CPU–GPU 并行管线，GPU 在 2D 高斯投影后按有效子像素分配泼溅线程并输出至像素缓冲区。</figcaption></figure>
 <p>可以把这一选择理解为<strong>把光线投射时代“跳过无效射线”的思路平移到了 3DGS 光栅化中</strong>（合理重建）。在逐光线独立的 NeRF 中跳过无效像素接近线性提速；但 3DGS 依赖 \(16 \times 16\) 瓦片共享同一视角、一次排序和合并访存，按交织子像素独立分配线程会打散瓦片视角局部性，成为实测吞吐受限的根源。</p>
 <hr>
 <h2 id="四-实测表现与系统瓶颈" data-title="四、实测表现与系统瓶颈">四、实测表现与系统瓶颈<a class="anchor no-math" href="#四-实测表现与系统瓶颈" aria-label="本节链接">#</a></h2>
@@ -493,7 +493,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <tr><td>96 视点光场图合成</td><td>单视点 960×540，对比 NeRF 与无掩码泼溅</td><td>4K：<strong>3.06 s</strong>（Vanilla 44.47 / 无掩码 6.77 s）；5K：<strong>6.33 s</strong>；8K：<strong>13.95 s</strong>（55.97 / 21.27 s）</td><td>8K 等效仅 <strong>0.072 fps</strong>，单位像素吞吐较单视点下降超 10 倍（Table 2, p. 969）</td></tr>
 <tr><td>主观盲测与实拍</td><td>30 人 2D 视频投票；65 英寸 8K 屏实拍</td><td>质量胜 IN2N 93.3% / VICA 86.7%；一致性胜 VICA 仅 <strong>63.3%</strong>；3 组前向人像实拍具自然视差</td><td>一致性对 VICA 优势最窄；验证静态 8K 上屏可行（Fig. 7 &amp; 10, p. 967, 969）</td></tr>
 </tbody></table></div>
-<figure class="paper-fig"><img src="assets/Ji-2025-TextDrivenLightField/fig10_lightfield_display.png" alt="Fig. 10 65 英寸 8K 光场屏实拍编辑结果" loading="lazy"><figcaption>图 3（原文 Fig. 10, p. 969）：三组编辑后人像（含实验室手机实拍）在 65 英寸 8K 100° 柱镜光场屏上的左、中、右视角实拍图。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Ji-2025-TextDrivenLightField/fig10_lightfield_display.png" alt="Fig. 10 65 英寸 8K 光场屏实拍编辑结果" loading="lazy"><figcaption>图 3（原文 Fig. 10, p. 969）：三组编辑后人像（含实验室手机实拍）在 65 英寸 8K 100° 柱镜光场屏上的左、中、右视角实拍图。</figcaption></figure>
 <p><strong>核心瓶颈定位</strong>：</p>
 <ol>
 <li><p><strong>后端 8K 合成最慢（13.95 s/帧，0.072 fps）</strong>：单视点渲染吞吐约 25.4 M pixels/s，而 8K 掩码泼溅降到 2.38 M pixels/s，效率跌落超 10 倍。若改用常规瓦片式 3DGS 渲染 96 张 960×540 图再查表重排，按本文单视点速度估算仅需约 2 秒。这证实逐交织子像素泼溅破坏了 GPU 瓦片合并访存与线程束一致性。</p></li>
@@ -552,7 +552,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <div class="lightbox" id="lightbox" aria-hidden="true">
   <div><img id="lightboxImg" alt=""><div class="lightbox-cap" id="lightboxCap"></div></div>
 </div>
-<script src="vendor/mermaid.min.js"></script>
+<script defer src="vendor/mermaid.min.js"></script>
 <script>
 const NAV_SECTIONS = [{"title": "研究求解 (5)", "collapsible": false, "items": [{"file": "paper_Sang-2018-WavefrontRecomposing.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sang 2018 · WavefrontRecomposing", "search": "Sang-2018-WavefrontRecomposing Sang 2018 · WavefrontRecomposing Interactive floating full-parallax digital three-dimensional light-field display based on wavefront recomposing 研究求解 Optics Express light-field-display wavefront-recomposing hfs compound-lens"}, {"file": "paper_Zhang-2025-ChrominanceLuminance.html", "badge": "研究", "badgeClass": "badge-research", "label": "Zhang 2025 · ChrominanceLuminance", "search": "Zhang-2025-ChrominanceLuminance Zhang 2025 · ChrominanceLuminance High-fidelity light-field display with enhanced information utilization by modulating chrominance and luminance separately 研究求解 Light: Science & Applications light-field-display chrominance-luminance perception-optics"}, {"file": "paper_Yang-2024-DirectL.html", "badge": "研究", "badgeClass": "badge-research", "label": "Yang 2024 · DirectL", "search": "Yang-2024-DirectL Yang 2024 · DirectL DirectL: Efficient Radiance Fields Rendering for 3D Light Field Displays 研究求解 ACM TOG radiance-fields light-field-rendering ray-order-rendering"}, {"file": "paper_Sim-2026-CoherentRaster.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sim 2026 · CoherentRaster", "search": "Sim-2026-CoherentRaster Sim 2026 · CoherentRaster CoherentRaster: Efficient 3D Gaussian Splatting for Light Field Displays 研究求解 SIGGRAPH 3dgs light-field-rendering subpixel-rasterization"}, {"file": "paper_Kim-2026-G2LF.html", "badge": "研究", "badgeClass": "badge-research", "label": "Kim 2026 · G2LF", "search": "Kim-2026-G2LF Kim 2026 · G2LF Real-time 3D Visualization of Radiance Fields on Light Field Displays 研究求解 PACMCGIT 3dgs light-field-rendering mpi-display-agnostic 4d-dynamic"}]}, {"title": "综述与专著 (1)", "collapsible": false, "items": [{"file": "paper_Sang-nd-3DDisplayMonograph.html", "badge": "专著", "badgeClass": "badge-survey", "label": "Sang · 3DDisplayMonograph", "search": "Sang-nd-3DDisplayMonograph Sang · 3DDisplayMonograph 3D显示技术（北邮光场与3D显示专著书稿，607页） 综述与专著 Monograph Manuscript light-field-display monograph optics-reference"}]}, {"title": "工程实践 (4)", "collapsible": false, "items": [{"file": "paper_Ji-2025-TextDrivenLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · TextDrivenLightField", "search": "Ji-2025-TextDrivenLightField Ji 2025 · TextDrivenLightField Text-driven light-field content editing for 3D light-field display based on Gaussian splatting 工程实践 Optics Express 3dgs text-editing light-field-display"}, {"file": "paper_Ji-2025-SingleImageHybridDiffusion.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · SingleImageHybridDiffusion", "search": "Ji-2025-SingleImageHybridDiffusion Ji 2025 · SingleImageHybridDiffusion Light-field image generation with a single image based on hybrid diffusion priors for 3D light-field displays 工程实践 Optics Express 3dgs single-image-generation diffusion-priors"}, {"file": "paper_Du-2026-AntialiasedMedicalLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Du 2026 · AntialiasedMedicalLightField", "search": "Du-2026-AntialiasedMedicalLightField Du 2026 · AntialiasedMedicalLightField High-quality medical content rendering for glasses-free 3D light-field interactive display based on anti-aliased 3DGS 工程实践 Optics Express 3dgs medical-3d anti-aliasing"}, {"file": "paper_Shi-2025-EditableFOVLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Shi 2025 · EditableFOVLightField", "search": "Shi-2025-EditableFOVLightField Shi 2025 · EditableFOVLightField Single-View Encoding of 3D Light Field Based on Editable Field of View Gaussian Splatting 工程实践 Photonics 3dgs splatter-image light-field-rendering"}]}];
 const CURRENT_FILE = "paper_Ji-2025-TextDrivenLightField.html";
@@ -715,5 +715,6 @@ const CURRENT_FILE = "paper_Ji-2025-TextDrivenLightField.html";
   }
 })();
 </script>
+<script defer src="enhance.js"></script>
 </body>
 </html>

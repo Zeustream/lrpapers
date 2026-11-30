@@ -406,7 +406,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <aside class="sidebar" id="sidebar">
   <div class="brand">
     <div class="brand-icon">▦</div>
-    <div><a href="index.html">文献库</a><p>Markdown 源 · 离线阅读器</p></div>
+    <div><a href="index.html">lrpapers</a><p>文献精读笔记</p></div>
   </div>
   <input class="filter" id="navFilter" type="search" placeholder="筛选论文 / 报告…" autocomplete="off">
   <nav id="reportNav"></nav>
@@ -453,7 +453,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
        → 可微渲染几何精修 L_G (Eq. 12) → UV 展开 → 外观场 (MLP2) 烘焙 UV 纹理 → Textured Mesh
   → [阶段 c：8K 实时光场显示] CPU 加载预计算编码掩码 &amp; 响应鼠标交互 → GPU 多视点光栅化（96×1080p）
        → 子像素光场编码 → 65 英寸 8K 柱透镜屏实时显示（均值 113 FPS）</code></pre></div>
-<figure class="paper-fig"><img src="assets/Ji-2025-SingleImageHybridDiffusion/fig1_framework.png" alt="Fig. 1 基于混合扩散先验的单图 3D 光场生成与显示框架" loading="lazy"><figcaption>图 1（原文 Fig. 1, p. 39607）：三阶段系统管线，包括 (a) 前馈初始化与频空混合 SDS 优化、(b) 基于 MLP 的 3DGS 转纹理网格提取模块，以及 (c) 8K 柱透镜光场快速渲染与显示。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Ji-2025-SingleImageHybridDiffusion/fig1_framework.png" alt="Fig. 1 基于混合扩散先验的单图 3D 光场生成与显示框架" loading="lazy"><figcaption>图 1（原文 Fig. 1, p. 39607）：三阶段系统管线，包括 (a) 前馈初始化与频空混合 SDS 优化、(b) 基于 MLP 的 3DGS 转纹理网格提取模块，以及 (c) 8K 柱透镜光场快速渲染与显示。</figcaption></figure>
 <p>各模块的“直接复用”与“本文改造适配”分工如下：</p>
 <div class="table-wrap"><table>
 <thead><tr><th>管线阶段</th><th>直接复用的现有模块</th><th>本文新增或改造的工程适配</th><th>原文位置</th></tr></thead>
@@ -482,7 +482,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <h3 id="2-放弃原生-3dgs-光场渲染-改用-双哈希网格-marching-cubes-转纹理网格" data-title="2. 放弃原生 3DGS 光场渲染，改用“双哈希网格 + Marching Cubes”转纹理网格">2. 放弃原生 3DGS 光场渲染，改用“双哈希网格 + Marching Cubes”转纹理网格<a class="anchor no-math" href="#2-放弃原生-3dgs-光场渲染-改用-双哈希网格-marching-cubes-转纹理网格" aria-label="本节链接">#</a></h3>
 <blockquote class="pause" data-label="暂停思考"><p><strong>暂停思考</strong>：前半段已经花 77 秒精修出 3DGS，为什么不直接像同团队 8 个月前的论文那样用 3DGS 泼溅生成 8K 光场图，而是多加一套“拟合密度场 → Marching Cubes → 几何精修 → UV 烘焙”的复杂转换链路？</p></blockquote>
 <p>论文在文字中强调纹理 Mesh 更方便对接 Blender/Unity 等传统软件（Sec. 1, p. 39606; Sec. 2.3, p. 39610）。从系统延迟约束看，更现实的动因是<strong>实时交互帧率</strong>（合理重建）：原生 3DGS 直接为 8K 96 视点做逐子像素泼溅难以满足实时交互，而北邮团队早已拥有成熟的 GPU 并行多边形多视点光栅化管线（[2]）。只要将 3DGS 经由 <code>MLP1</code>（Instant-NGP 密度场）→ Marching Cubes 粗网格 → 可微渲染几何精修（含 RGB 重建 \(L_{\text{rec}}\)、法向平滑 \(L_n\) 与顶点偏移正则 \(L_{\text{offset}}\)，Eq. 12, p. 39610）→ UV 展开 → <code>MLP2</code>（外观哈希网格）烘焙为纹理 Mesh（Fig. 3, p. 39611），就能无缝复用这套多边形实时光场引擎。</p>
-<figure class="paper-fig"><img src="assets/Ji-2025-SingleImageHybridDiffusion/fig3_mesh_extraction.png" alt="Fig. 3 3DGS 到光滑纹理网格的转换提取管线" loading="lazy"><figcaption>图 2（原文 Fig. 3, p. 39611）：通过密度场 MLP1、Marching Cubes、几何精修与外观场 MLP2 的 UV 纹理烘焙，将 3DGS 转为后端实时光场引擎可直接光栅化的 Textured Mesh。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Ji-2025-SingleImageHybridDiffusion/fig3_mesh_extraction.png" alt="Fig. 3 3DGS 到光滑纹理网格的转换提取管线" loading="lazy"><figcaption>图 2（原文 Fig. 3, p. 39611）：通过密度场 MLP1、Marching Cubes、几何精修与外观场 MLP2 的 UV 纹理烘焙，将 3DGS 转为后端实时光场引擎可直接光栅化的 Textured Mesh。</figcaption></figure>
 <p><strong>折中与代价</strong>：</p>
 <ul>
 <li><p><strong>换来了什么</strong>：8K 96 视点（单视点 1920×1080）实时渲染帧率达到 <strong>108–121 FPS（均值 113 FPS）</strong>，鼠标缩放与旋转交互流畅，并顺带支持骨骼动画绑定和重新打光（Fig. 13, Table 2, p. 39617–39619）。</p></li>
@@ -502,7 +502,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <tr><td>主观评测</td><td>生成质量 35 人视频盲测；实机显示 20 人 0–5 分打分</td><td>综合质量胜 InstantMesh 74.3%、胜 DreamGaussian 82.9%；实机屏视觉保真 4.5/5、交互质量 4.7/5</td><td>实机屏测试为单方法绝对评分，未设物理屏对照组（Fig. 9, p. 39615; Table 2, p. 39617）</td></tr>
 <tr><td>物理光场屏实拍验证</td><td>65 英寸 8K 屏实拍左/中/右三视角</td><td>Luigi、紫熊、青蛙、老虎 4 个模型呈现平滑水平运动视差与正确遮挡</td><td>验证了单图到 8K 裸眼 3D 屏的完整闭环（Fig. 14, p. 39619）</td></tr>
 </tbody></table></div>
-<figure class="paper-fig"><img src="assets/Ji-2025-SingleImageHybridDiffusion/fig14_lightfield_display.png" alt="Fig. 14 65 英寸 8K 柱透镜光场屏实拍多视角结果" loading="lazy"><figcaption>图 3（原文 Fig. 14, p. 39619）：四组由单张参考图生成的 3D 模型转换纹理网格后，在 65 英寸 8K 96 视点柱透镜光场屏上的左、中、右视角实拍效果。</figcaption></figure>
+<figure class="paper-fig"><img decoding="async" src="assets/Ji-2025-SingleImageHybridDiffusion/fig14_lightfield_display.png" alt="Fig. 14 65 英寸 8K 柱透镜光场屏实拍多视角结果" loading="lazy"><figcaption>图 3（原文 Fig. 14, p. 39619）：四组由单张参考图生成的 3D 模型转换纹理网格后，在 65 英寸 8K 96 视点柱透镜光场屏上的左、中、右视角实拍效果。</figcaption></figure>
 <p><strong>整条管线的核心瓶颈定位</strong>：</p>
 <ol>
 <li><p><strong>端到端资产准备的耗时瓶颈在迭代 SDS 精修（77 s）与未单列计时的 Mesh 烘焙</strong>：尽管渲染端高达 113 FPS，但生成端仍需分钟级等待；且对于普通卡通物体，直接输出 Mesh 的 InstantMesh 仅需 14 秒即可对接同一套光场渲染管线。</p></li>
@@ -573,7 +573,7 @@ mjx-container[jax="SVG"] { max-width: 100%; overflow-x: auto; overflow-y: hidden
 <div class="lightbox" id="lightbox" aria-hidden="true">
   <div><img id="lightboxImg" alt=""><div class="lightbox-cap" id="lightboxCap"></div></div>
 </div>
-<script src="vendor/mermaid.min.js"></script>
+<script defer src="vendor/mermaid.min.js"></script>
 <script>
 const NAV_SECTIONS = [{"title": "研究求解 (5)", "collapsible": false, "items": [{"file": "paper_Sang-2018-WavefrontRecomposing.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sang 2018 · WavefrontRecomposing", "search": "Sang-2018-WavefrontRecomposing Sang 2018 · WavefrontRecomposing Interactive floating full-parallax digital three-dimensional light-field display based on wavefront recomposing 研究求解 Optics Express light-field-display wavefront-recomposing hfs compound-lens"}, {"file": "paper_Zhang-2025-ChrominanceLuminance.html", "badge": "研究", "badgeClass": "badge-research", "label": "Zhang 2025 · ChrominanceLuminance", "search": "Zhang-2025-ChrominanceLuminance Zhang 2025 · ChrominanceLuminance High-fidelity light-field display with enhanced information utilization by modulating chrominance and luminance separately 研究求解 Light: Science & Applications light-field-display chrominance-luminance perception-optics"}, {"file": "paper_Yang-2024-DirectL.html", "badge": "研究", "badgeClass": "badge-research", "label": "Yang 2024 · DirectL", "search": "Yang-2024-DirectL Yang 2024 · DirectL DirectL: Efficient Radiance Fields Rendering for 3D Light Field Displays 研究求解 ACM TOG radiance-fields light-field-rendering ray-order-rendering"}, {"file": "paper_Sim-2026-CoherentRaster.html", "badge": "研究", "badgeClass": "badge-research", "label": "Sim 2026 · CoherentRaster", "search": "Sim-2026-CoherentRaster Sim 2026 · CoherentRaster CoherentRaster: Efficient 3D Gaussian Splatting for Light Field Displays 研究求解 SIGGRAPH 3dgs light-field-rendering subpixel-rasterization"}, {"file": "paper_Kim-2026-G2LF.html", "badge": "研究", "badgeClass": "badge-research", "label": "Kim 2026 · G2LF", "search": "Kim-2026-G2LF Kim 2026 · G2LF Real-time 3D Visualization of Radiance Fields on Light Field Displays 研究求解 PACMCGIT 3dgs light-field-rendering mpi-display-agnostic 4d-dynamic"}]}, {"title": "综述与专著 (1)", "collapsible": false, "items": [{"file": "paper_Sang-nd-3DDisplayMonograph.html", "badge": "专著", "badgeClass": "badge-survey", "label": "Sang · 3DDisplayMonograph", "search": "Sang-nd-3DDisplayMonograph Sang · 3DDisplayMonograph 3D显示技术（北邮光场与3D显示专著书稿，607页） 综述与专著 Monograph Manuscript light-field-display monograph optics-reference"}]}, {"title": "工程实践 (4)", "collapsible": false, "items": [{"file": "paper_Ji-2025-TextDrivenLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · TextDrivenLightField", "search": "Ji-2025-TextDrivenLightField Ji 2025 · TextDrivenLightField Text-driven light-field content editing for 3D light-field display based on Gaussian splatting 工程实践 Optics Express 3dgs text-editing light-field-display"}, {"file": "paper_Ji-2025-SingleImageHybridDiffusion.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Ji 2025 · SingleImageHybridDiffusion", "search": "Ji-2025-SingleImageHybridDiffusion Ji 2025 · SingleImageHybridDiffusion Light-field image generation with a single image based on hybrid diffusion priors for 3D light-field displays 工程实践 Optics Express 3dgs single-image-generation diffusion-priors"}, {"file": "paper_Du-2026-AntialiasedMedicalLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Du 2026 · AntialiasedMedicalLightField", "search": "Du-2026-AntialiasedMedicalLightField Du 2026 · AntialiasedMedicalLightField High-quality medical content rendering for glasses-free 3D light-field interactive display based on anti-aliased 3DGS 工程实践 Optics Express 3dgs medical-3d anti-aliasing"}, {"file": "paper_Shi-2025-EditableFOVLightField.html", "badge": "工程", "badgeClass": "badge-engineering", "label": "Shi 2025 · EditableFOVLightField", "search": "Shi-2025-EditableFOVLightField Shi 2025 · EditableFOVLightField Single-View Encoding of 3D Light Field Based on Editable Field of View Gaussian Splatting 工程实践 Photonics 3dgs splatter-image light-field-rendering"}]}];
 const CURRENT_FILE = "paper_Ji-2025-SingleImageHybridDiffusion.html";
@@ -736,5 +736,6 @@ const CURRENT_FILE = "paper_Ji-2025-SingleImageHybridDiffusion.html";
   }
 })();
 </script>
+<script defer src="enhance.js"></script>
 </body>
 </html>
